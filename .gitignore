@@ -1,0 +1,50 @@
+# Rust / Cargo
+/target/
+target/
+**/*.rs.bk
+*.pdb
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+.pnpm-store/
+
+# Local SQLite databases & test artifacts
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+
+# Local auth tokens & secrets
+local_token
+*.token
+.env
+.env.local
+.env.*.local
+
+# OS & editor junk
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*~
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Logs & coverage
+*.log
+npm-debug.log*
+pnpm-debug.log*
+coverage/

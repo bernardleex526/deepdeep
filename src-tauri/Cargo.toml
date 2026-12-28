@@ -1,0 +1,36 @@
+[package]
+name = "deepdeep"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "DeepDeep — Cross-platform Tauri v2 floating HUD companion for local AI Coding Agents"
+
+[lib]
+name = "deepdeep_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+deepdeep-core = { path = "../crates/deepdeep-core" }
+tauri = { version = "2", features = ["tray-icon", "macos-private-api", "protocol-asset"] }
+tauri-plugin-notification = "2"
+tauri-plugin-global-shortcut = "2"
+axum = "0.7"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "2"
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "5"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading"] }
+
+[dev-dependencies]
+tempfile = "3"

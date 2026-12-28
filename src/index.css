@@ -1,0 +1,384 @@
+@import "tailwindcss";
+
+@theme {
+  /* DeepDeep Abyssal Ocean Palette */
+  --color-abyss-950: #040914;
+  --color-abyss-900: #081226;
+  --color-abyss-850: #0d1a33;
+  --color-abyss-800: #122342;
+  --color-abyss-700: #1b335c;
+  --color-abyss-600: #28497f;
+
+  /* Bioluminescent State Accents (DESIGN.md Section 8.2) */
+  --color-whale-idle: #6366f1;
+  --color-whale-exploring: #22d3ee;
+  --color-whale-planning: #a78bfa;
+  --color-whale-coding: #38bdf8;
+  --color-whale-verifying: #34d399;
+  --color-whale-approval: #f59e0b;
+  --color-whale-alert: #fb7185;
+  --color-whale-celebrating: #7dd3fc;
+
+  /* Typography */
+  --font-sans:
+    "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono:
+    "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo,
+    Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Transparent frameless HUD window mode */
+  html.hud-window,
+  html.hud-window body,
+  html.hud-window #root {
+    background: transparent !important;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Dashboard / Browser preview default dark theme */
+  html:not(.hud-window) body {
+    background-color: var(--color-abyss-950);
+    color: #e2ecf9;
+  }
+}
+
+/* ============================================================================
+   GPU-Composited Mascot & HUD Keyframes (transform + opacity only, Sec 8.1)
+   ============================================================================ */
+
+@keyframes deepdeep-breathe {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+  50% {
+    transform: translate3d(0, -1.5px, 0) scaleY(1.03);
+  }
+}
+
+@keyframes deepdeep-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes deepdeep-tail-wag {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-10deg);
+  }
+  75% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes deepdeep-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate3d(-1.5px, 0, 0) rotate(-2deg);
+  }
+  40% {
+    transform: translate3d(1.5px, -1px, 0) rotate(2deg);
+  }
+  60% {
+    transform: translate3d(-1.5px, 0, 0) rotate(-1.5deg);
+  }
+  80% {
+    transform: translate3d(1.5px, 0, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes deepdeep-jump {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  30% {
+    transform: translate3d(0, -7px, 0) scale(1.06, 0.96);
+  }
+  55% {
+    transform: translate3d(0, -2px, 0) scale(0.98, 1.03);
+  }
+  75% {
+    transform: translate3d(0, -4px, 0) scale(1.02, 0.99);
+  }
+}
+
+@keyframes deepdeep-bubble-rise {
+  0% {
+    transform: translate3d(0, 4px, 0) scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(2px, -16px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes deepdeep-pulse-ring {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.95;
+  }
+}
+
+@keyframes deepdeep-shimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(200%, 0, 0);
+  }
+}
+
+@keyframes deepdeep-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes deepdeep-typing {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 2.2px, 0);
+  }
+}
+
+@keyframes deepdeep-knock {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  25% {
+    transform: translate3d(2.5px, -1.5px, 0) scale(1.06);
+  }
+  50% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  75% {
+    transform: translate3d(2.5px, -1.5px, 0) scale(1.06);
+  }
+}
+
+@keyframes deepdeep-dangle {
+  0%,
+  100% {
+    transform: rotate(-4deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(5deg) translate3d(0, 2.5px, 0);
+  }
+}
+
+@keyframes deepdeep-searchlight {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+    opacity: 0.55;
+  }
+  50% {
+    transform: rotate(12deg);
+    opacity: 0.9;
+  }
+}
+
+@keyframes deepdeep-sweat {
+  0% {
+    transform: translate3d(0, -2px, 0) scale(0.85);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 8px, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes deepdeep-confetti {
+  0% {
+    transform: translate3d(0, 3px, 0) rotate(0deg) scale(0.75);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--dd-cx, 4px), -14px, 0) rotate(120deg) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes deepdeep-sprite-step {
+  from {
+    background-position-x: 0px;
+  }
+  to {
+    background-position-x: var(--dd-sprite-end, -100%);
+  }
+}
+
+.animate-whale-breathe {
+  animation: deepdeep-breathe 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-whale-bob {
+  animation: deepdeep-bob 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-whale-tail {
+  animation: deepdeep-tail-wag 1.1s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-whale-shake {
+  animation: deepdeep-shake 0.55s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-whale-jump {
+  animation: deepdeep-jump 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  will-change: transform;
+}
+
+.animate-whale-bubble {
+  animation: deepdeep-bubble-rise 2.4s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-whale-blink {
+  animation: deepdeep-blink 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-whale-typing {
+  animation: deepdeep-typing 0.24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-whale-knock {
+  animation: deepdeep-knock 1.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-whale-dangle {
+  animation: deepdeep-dangle 1.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-whale-searchlight {
+  animation: deepdeep-searchlight 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-whale-sweat {
+  animation: deepdeep-sweat 1.3s ease-in infinite;
+  will-change: transform, opacity;
+}
+
+.animate-whale-confetti {
+  animation: deepdeep-confetti 1.6s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-approval-ring {
+  animation: deepdeep-pulse-ring 1.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-bar-shimmer {
+  animation: deepdeep-shimmer 2.2s linear infinite;
+  will-change: transform;
+}
+
+/* Performance guard: pause animations when HUD is hidden/sleeping or reduced-motion */
+[data-hud-paused="true"],
+[data-hud-paused="true"] *,
+[data-reduced-motion="true"],
+[data-reduced-motion="true"] * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-whale-breathe,
+  .animate-whale-bob,
+  .animate-whale-tail,
+  .animate-whale-shake,
+  .animate-whale-jump,
+  .animate-whale-bubble,
+  .animate-whale-blink,
+  .animate-whale-typing,
+  .animate-whale-knock,
+  .animate-whale-dangle,
+  .animate-whale-searchlight,
+  .animate-whale-sweat,
+  .animate-whale-confetti,
+  .animate-approval-ring,
+  .animate-bar-shimmer {
+    animation: none !important;
+  }
+}
+
+/* Thin ocean-themed scrollbars for queue/dashboard panes */
+.deepdeep-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.deepdeep-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.deepdeep-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+.deepdeep-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}

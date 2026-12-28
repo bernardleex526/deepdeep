@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "id": "default-whale",
+  "name": "深潜鲸鱼娘（内置默认）",
+  "author": "DeepDeep Studio",
+  "version": "1.0.0",
+  "renderer": "svg-rig",
+  "default_size": {
+    "width": 72,
+    "height": 72
+  },
+  "anchor": "bottom-center",
+  "states": {
+    "idle_sleep": {
+      "type": "svg-rig",
+      "loop": true
+    },
+    "exploring": {
+      "type": "svg-rig",
+      "loop": true
+    },
+    "planning": {
+      "type": "svg-rig",
+      "loop": true
+    },
+    "coding": {
+      "type": "svg-rig",
+      "loop": true
+    },
+    "verifying": {
+      "type": "svg-rig",
+      "loop": true
+    },
+    "waiting_approval": {
+      "type": "svg-rig",
+      "loop": true
+    },
+    "retrying_stalled": {
+      "type": "svg-rig",
+      "loop": true
+    },
+    "celebrating": {
+      "type": "svg-rig",
+      "loop": true
+    },
+    "poked": {
+      "type": "svg-rig",
+      "loop": false
+    },
+    "dragging": {
+      "type": "svg-rig",
+      "loop": true
+    },
+    "edge_peek": {
+      "type": "svg-rig",
+      "loop": true
+    }
+  },
+  "fallback_state": "idle_sleep",
+  "dialogues": {
+    "idle_sleep": [
+      "深潜待命中…zzZ",
+      "海面风平浪静，随时准备下潜~",
+      "咕噜噜…等新任务来叫醒我喔"
+    ],
+    "exploring": [
+      "正在代码海洋里捞线索~",
+      "戴好小眼镜，翻翻这几个文件！",
+      "顺着调用链往下潜，快找到位置啦"
+    ],
+    "planning": [
+      "理一下思路，准备下潜！",
+      "把步骤排好队，一会儿干活更稳~",
+      "嗯哼…这个架构这样拆最顺手"
+    ],
+    "coding": [
+      "噼里啪啦赶工中！",
+      "小尾巴加速摆动，代码写起来~",
+      "稳稳落地这一段修改，别眨眼！"
+    ],
+    "verifying": [
+      "跑测试啦，千万全绿！",
+      "护目镜戴好，紧盯测试仪结果中…",
+      "编译构建中，替你祈祷一次通过~"
+    ],
+    "waiting_approval": [
+      "主人！这里等你拍板呢~",
+      "咚咚敲窗！需要你点一下确认才能继续哦",
+      "准备好了，等你批准就立刻出发！"
+    ],
+    "retrying_stalled": [
+      "哎呀卡了一下，我再试试！",
+      "冒汗修 Bug 中…换个思路再来一轮！",
+      "半天没新动静，要不要戳进去看一眼？"
+    ],
+    "celebrating": [
+      "搞定收工，漂漂亮亮！",
+      "全绿通关！撒一捧深海星星水花~",
+      "任务完成！摸摸头，下一潜见~"
+    ],
+    "poked": [
+      "别戳啦，尾巴要打结了！",
+      "在认真帮你盯着进度呢~",
+      "别晃啦，测试马上就出结果了！",
+      "呀！小心把我的小泡泡戳破啦~"
+    ],
+    "dragging": [
+      "哇~要去哪片海域？",
+      "轻点拎人家，尾巴在半空扑腾呢！",
+      "贴到屏幕边边我可以悄悄探头哦~"
+    ],
+    "edge_peek": [
+      "悄悄探头帮你守着进度呢~",
+      "有事我会立刻跳出来叫你哒"
+    ]
+  },
+  "sfx": {}
+}

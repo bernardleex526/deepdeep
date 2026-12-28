@@ -1,0 +1,496 @@
+[
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-sonnet",
+    "session_id": "sess_orca_hud_01",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-feat-hud",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "feat/hud",
+    "source_pid": 41001,
+    "event_type": "session_start",
+    "timestamp_ms": 1798278000000,
+    "turn_id": "turn_hud_1",
+    "payload": {
+      "title": "Start Orca worktree session on feat/hud"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex_hook",
+    "host_app": "orca",
+    "agent": "codex",
+    "model": "gpt-codex",
+    "session_id": "sess_orca_eta_02",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-fix-eta",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "fix/eta",
+    "source_pid": 41002,
+    "event_type": "session_start",
+    "timestamp_ms": 1798278002000,
+    "turn_id": "turn_eta_1",
+    "payload": {
+      "title": "Start Orca worktree session on fix/eta"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-haiku",
+    "session_id": "sess_orca_ci_03",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-chore-ci",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "chore/ci",
+    "source_pid": 41003,
+    "event_type": "session_start",
+    "timestamp_ms": 1798278004000,
+    "turn_id": "turn_ci_1",
+    "payload": {
+      "title": "Start Orca worktree session on chore/ci"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-sonnet",
+    "session_id": "sess_orca_hud_01",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-feat-hud",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "feat/hud",
+    "source_pid": 41001,
+    "event_type": "prompt_submit",
+    "timestamp_ms": 1798278006000,
+    "turn_id": "turn_hud_1",
+    "payload": {
+      "title": "Implement dual progress bars in FocusCapsule",
+      "prompt": "Add dual-layer stage and turn progress bars to FocusCapsule and verify web build."
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex_hook",
+    "host_app": "orca",
+    "agent": "codex",
+    "model": "gpt-codex",
+    "session_id": "sess_orca_eta_02",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-fix-eta",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "fix/eta",
+    "source_pid": 41002,
+    "event_type": "prompt_submit",
+    "timestamp_ms": 1798278008000,
+    "turn_id": "turn_eta_1",
+    "payload": {
+      "title": "Fix ETA P80 calibration drift",
+      "prompt": "Fix conditional survival P80 inflation factor and run cargo test -p deepdeep-core."
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-haiku",
+    "session_id": "sess_orca_ci_03",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-chore-ci",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "chore/ci",
+    "source_pid": 41003,
+    "event_type": "prompt_submit",
+    "timestamp_ms": 1798278010000,
+    "turn_id": "turn_ci_1",
+    "payload": {
+      "title": "Add Linux webkit2gtk dependencies to CI workflow",
+      "prompt": "Update .github/workflows/ci.yml to install libwebkit2gtk-4.1-dev on ubuntu-24.04."
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-sonnet",
+    "session_id": "sess_orca_hud_01",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-feat-hud",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "feat/hud",
+    "source_pid": 41001,
+    "event_type": "tool_start",
+    "timestamp_ms": 1798278015000,
+    "turn_id": "turn_hud_1",
+    "payload": {
+      "tool_name": "Edit",
+      "file_path": "src/hud/FocusCapsule.tsx",
+      "title": "Edit FocusCapsule.tsx"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-haiku",
+    "session_id": "sess_orca_ci_03",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-chore-ci",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "chore/ci",
+    "source_pid": 41003,
+    "event_type": "tool_start",
+    "timestamp_ms": 1798278018000,
+    "turn_id": "turn_ci_1",
+    "payload": {
+      "tool_name": "Read",
+      "file_path": ".github/workflows/ci.yml",
+      "title": "Read CI workflow"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-haiku",
+    "session_id": "sess_orca_ci_03",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-chore-ci",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "chore/ci",
+    "source_pid": 41003,
+    "event_type": "tool_end",
+    "timestamp_ms": 1798278019500,
+    "turn_id": "turn_ci_1",
+    "duration_ms": 1500,
+    "payload": {
+      "tool_name": "Read",
+      "title": "Read CI workflow complete"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-sonnet",
+    "session_id": "sess_orca_hud_01",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-feat-hud",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "feat/hud",
+    "source_pid": 41001,
+    "event_type": "tool_end",
+    "timestamp_ms": 1798278023000,
+    "turn_id": "turn_hud_1",
+    "duration_ms": 8000,
+    "payload": {
+      "tool_name": "Edit",
+      "file_path": "src/hud/FocusCapsule.tsx",
+      "title": "Updated FocusCapsule.tsx"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex_hook",
+    "host_app": "orca",
+    "agent": "codex",
+    "model": "gpt-codex",
+    "session_id": "sess_orca_eta_02",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-fix-eta",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "fix/eta",
+    "source_pid": 41002,
+    "event_type": "tool_start",
+    "timestamp_ms": 1798278025000,
+    "turn_id": "turn_eta_1",
+    "payload": {
+      "tool_name": "apply_patch",
+      "file_path": "crates/deepdeep-core/src/predictor/survival.rs",
+      "title": "Patch P80 calibration factor"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex_hook",
+    "host_app": "orca",
+    "agent": "codex",
+    "model": "gpt-codex",
+    "session_id": "sess_orca_eta_02",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-fix-eta",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "fix/eta",
+    "source_pid": 41002,
+    "event_type": "tool_end",
+    "timestamp_ms": 1798278027000,
+    "turn_id": "turn_eta_1",
+    "duration_ms": 2000,
+    "payload": {
+      "tool_name": "apply_patch",
+      "title": "Patched survival.rs"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex_hook",
+    "host_app": "orca",
+    "agent": "codex",
+    "model": "gpt-codex",
+    "session_id": "sess_orca_eta_02",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-fix-eta",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "fix/eta",
+    "source_pid": 41002,
+    "event_type": "permission_request",
+    "timestamp_ms": 1798278030000,
+    "turn_id": "turn_eta_1",
+    "payload": {
+      "tool_name": "Bash",
+      "command": "cargo test -p deepdeep-core",
+      "title": "Approval needed to run cargo test -p deepdeep-core",
+      "reason": "Command requests execution outside read-only sandbox"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-sonnet",
+    "session_id": "sess_orca_hud_01",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-feat-hud",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "feat/hud",
+    "source_pid": 41001,
+    "event_type": "tool_start",
+    "timestamp_ms": 1798278035000,
+    "turn_id": "turn_hud_1",
+    "payload": {
+      "tool_name": "Bash",
+      "command": "pnpm --filter web build",
+      "title": "Build HUD frontend"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-haiku",
+    "session_id": "sess_orca_ci_03",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-chore-ci",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "chore/ci",
+    "source_pid": 41003,
+    "event_type": "tool_start",
+    "timestamp_ms": 1798278038000,
+    "turn_id": "turn_ci_1",
+    "payload": {
+      "tool_name": "Edit",
+      "file_path": ".github/workflows/ci.yml",
+      "title": "Update Linux Tauri dependencies in CI"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-haiku",
+    "session_id": "sess_orca_ci_03",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-chore-ci",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "chore/ci",
+    "source_pid": 41003,
+    "event_type": "tool_end",
+    "timestamp_ms": 1798278042000,
+    "turn_id": "turn_ci_1",
+    "duration_ms": 4000,
+    "payload": {
+      "tool_name": "Edit",
+      "title": "Updated ci.yml"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex_hook",
+    "host_app": "orca",
+    "agent": "codex",
+    "model": "gpt-codex",
+    "session_id": "sess_orca_eta_02",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-fix-eta",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "fix/eta",
+    "source_pid": 41002,
+    "event_type": "tool_start",
+    "timestamp_ms": 1798278048000,
+    "turn_id": "turn_eta_1",
+    "payload": {
+      "tool_name": "Bash",
+      "command": "cargo test -p deepdeep-core",
+      "title": "Approval granted: run core engine tests"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-sonnet",
+    "session_id": "sess_orca_hud_01",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-feat-hud",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "feat/hud",
+    "source_pid": 41001,
+    "event_type": "tool_end",
+    "timestamp_ms": 1798278051000,
+    "turn_id": "turn_hud_1",
+    "duration_ms": 16000,
+    "payload": {
+      "tool_name": "Bash",
+      "command": "pnpm --filter web build",
+      "title": "Web build succeeded"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-sonnet",
+    "session_id": "sess_orca_hud_01",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-feat-hud",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "feat/hud",
+    "source_pid": 41001,
+    "event_type": "turn_stop",
+    "timestamp_ms": 1798278055000,
+    "turn_id": "turn_hud_1",
+    "payload": {
+      "title": "Completed FocusCapsule dual progress bar update"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex_hook",
+    "host_app": "orca",
+    "agent": "codex",
+    "model": "gpt-codex",
+    "session_id": "sess_orca_eta_02",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-fix-eta",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "fix/eta",
+    "source_pid": 41002,
+    "event_type": "tool_end",
+    "timestamp_ms": 1798278067500,
+    "turn_id": "turn_eta_1",
+    "duration_ms": 19500,
+    "payload": {
+      "tool_name": "Bash",
+      "command": "cargo test -p deepdeep-core",
+      "title": "Core engine tests passed"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "codex_hook",
+    "host_app": "orca",
+    "agent": "codex",
+    "model": "gpt-codex",
+    "session_id": "sess_orca_eta_02",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-fix-eta",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "fix/eta",
+    "source_pid": 41002,
+    "event_type": "turn_stop",
+    "timestamp_ms": 1798278071000,
+    "turn_id": "turn_eta_1",
+    "payload": {
+      "title": "ETA calibration fix verified"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-haiku",
+    "session_id": "sess_orca_ci_03",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-chore-ci",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "chore/ci",
+    "source_pid": 41003,
+    "event_type": "tool_start",
+    "timestamp_ms": 1798278072000,
+    "turn_id": "turn_ci_1",
+    "payload": {
+      "tool_name": "Bash",
+      "command": "cargo check --workspace",
+      "title": "Validate workspace compilation"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-haiku",
+    "session_id": "sess_orca_ci_03",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-chore-ci",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "chore/ci",
+    "source_pid": 41003,
+    "event_type": "tool_end",
+    "timestamp_ms": 1798278083800,
+    "turn_id": "turn_ci_1",
+    "duration_ms": 11800,
+    "payload": {
+      "tool_name": "Bash",
+      "command": "cargo check --workspace",
+      "title": "Workspace check passed"
+    }
+  },
+  {
+    "schema_version": 1,
+    "source": "claude_code_hook",
+    "host_app": "orca",
+    "agent": "claude_code",
+    "model": "claude-haiku",
+    "session_id": "sess_orca_ci_03",
+    "parent_session_id": null,
+    "cwd": "/Users/dev/worktrees/deepdeep-chore-ci",
+    "repo_id": "bernardleex526/deepdeep",
+    "branch": "chore/ci",
+    "source_pid": 41003,
+    "event_type": "turn_stop",
+    "timestamp_ms": 1798278086000,
+    "turn_id": "turn_ci_1",
+    "payload": {
+      "title": "CI workflow updated and verified"
+    }
+  }
+]
