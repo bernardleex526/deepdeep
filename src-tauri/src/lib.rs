@@ -22,16 +22,16 @@ use deepdeep_core::config::{
     load_or_create_token, AppPaths, AppSettings, ConfigError, SettingsPatch,
 };
 use deepdeep_core::event::{now_utc_ms, AgentEvent, AnomalyKind, EventType, IngestChannel};
-use deepdeep_core::predictor::{LlmAssistClient, StageObservation};
+use deepdeep_core::predictor::LlmAssistClient;
 use deepdeep_core::scheduler::{FocusScheduler, HudSnapshotContext};
 use deepdeep_core::simulator::Simulator;
 use deepdeep_core::state::{PersistenceBatch, StateEngine};
 use deepdeep_core::storage::{StageSpanRow, Storage, StorageError};
 use deepdeep_core::types::{
-    AlertKind, AnalyticsFilter, DemoScenario, HudAlert, HudMode, HudSnapshot, RetrainSummary,
+    AlertKind, DemoScenario, HudAlert, HudMode, HudSnapshot, RetrainSummary,
 };
 use tauri::{AppHandle, Emitter, Manager};
-use tokio::sync::{mpsc, Notify};
+use tokio::sync::mpsc;
 use tracing::{info, warn};
 use tracing_subscriber::EnvFilter;
 
@@ -70,7 +70,6 @@ pub struct AppRuntime {
     pub active_http_port: AtomicU16,
     pub active_session_count: Arc<AtomicUsize>,
     pub redact_flag: Arc<AtomicBool>,
-    pub urgent_notify: Arc<Notify>,
     watcher_guard: Mutex<Option<TranscriptWatcher>>,
     http_ingest_handle: Mutex<Option<HttpIngestHandle>>,
 }
@@ -88,9 +87,9 @@ impl AppRuntime {
         let mut storage = Storage::open(&paths.db_path).map_err(|e| e.to_string())?;
         storage.set_redact_secrets(settings.privacy.redact_secrets);
 
-        let mut engine = StateEngine::new();
+        let predictor = storage.load_predictor().map_err(|e| e.to_string())?;
+        let mut engine = StateEngine::with_predictor(predictor);
         engine.set_alert_cooldown_ms((settings.notifications.cooldown_secs as i64) * 1_000);
-        hydrate_predictor_locked(&storage, &mut engine);
 
         let llm_client = LlmAssistClient::new(settings.llm_assist.clone())
             .unwrap_or_else(|_| LlmAssistClient::new(Default::default()).expect("default client"));
@@ -122,7 +121,6 @@ impl AppRuntime {
             active_http_port,
             active_session_count: Arc::new(AtomicUsize::new(0)),
             redact_flag,
-            urgent_notify: Arc::new(Notify::new()),
             watcher_guard: Mutex::new(None),
             http_ingest_handle: Mutex::new(None),
         });
@@ -189,6 +187,9 @@ impl AppRuntime {
         if let Ok(mut engine) = self.engine.lock() {
             engine.set_alert_cooldown_ms((updated.notifications.cooldown_secs as i64) * 1_000);
         }
+        if !updated.llm_assist.enabled {
+            self.recent_summaries.lock().unwrap_or_else(|p| p.into_inner()).clear();
+        }
         if let Ok(client) = LlmAssistClient::new(updated.llm_assist.clone()) {
             if let Ok(mut guard) = self.llm_client.lock() {
                 *guard = client;
@@ -200,7 +201,6 @@ impl AppRuntime {
             self.sync_simulator_state(updated.demo_mode, updated.demo_scenario);
         }
 
-        self.urgent_notify.notify_one();
         Ok(updated)
     }
 
@@ -221,21 +221,18 @@ impl AppRuntime {
         if let Ok(mut sched) = self.scheduler.lock() {
             sched.pin_session(session_id);
         }
-        self.urgent_notify.notify_one();
     }
 
     pub fn dismiss_session(&self, session_id: String) {
         if let Ok(mut sched) = self.scheduler.lock() {
             sched.dismiss_session(session_id);
         }
-        self.urgent_notify.notify_one();
     }
 
     pub fn set_hud_mode(&self, mode: HudMode) {
         if let Ok(mut guard) = self.hud_mode.lock() {
             *guard = mode;
         }
-        self.urgent_notify.notify_one();
     }
 
     pub fn set_demo_mode(&self, enabled: bool, scenario: Option<DemoScenario>) {
@@ -250,7 +247,6 @@ impl AppRuntime {
         };
 
         self.sync_simulator_state(enabled, target_scenario);
-        self.urgent_notify.notify_one();
     }
 
     /// Advances the active simulator to `now_ms`. When a scenario finishes and loops for a new
@@ -317,25 +313,23 @@ impl AppRuntime {
 
     pub fn build_snapshot(&self) -> HudSnapshot {
         let now_ms = now_utc_ms();
-        let settings = self.settings_snapshot();
+        let settings = self.settings.lock().unwrap_or_else(|p| p.into_inner());
         let hud_mode = *self.hud_mode.lock().unwrap_or_else(|p| p.into_inner());
         let ctx = HudSnapshotContext {
             demo_mode: settings.demo_mode,
             demo_scenario: settings.demo_mode.then_some(settings.demo_scenario),
             dnd_enabled: settings.notifications.dnd_enabled,
             muted: settings.notifications.muted,
-            active_skin_id: settings.hud.active_skin_id,
+            active_skin_id: settings.hud.active_skin_id.clone(),
             hud_mode,
         };
 
-        let sessions = {
-            let engine = self.engine.lock().unwrap_or_else(|p| p.into_inner());
-            engine.active_sessions().to_vec()
-        };
+        drop(settings);
 
         let snapshot = {
+            let engine = self.engine.lock().unwrap_or_else(|p| p.into_inner());
             let mut scheduler = self.scheduler.lock().unwrap_or_else(|p| p.into_inner());
-            scheduler.build_hud_snapshot(&sessions, now_ms, &ctx)
+            scheduler.build_hud_snapshot(engine.active_sessions(), now_ms, &ctx)
         };
 
         self.active_session_count
@@ -351,7 +345,7 @@ impl AppRuntime {
     pub fn rehydrate_predictor_from_storage(&self) -> Result<(), StorageError> {
         let storage = self.storage.lock().unwrap_or_else(|p| p.into_inner());
         let mut engine = self.engine.lock().unwrap_or_else(|p| p.into_inner());
-        hydrate_predictor_locked(&storage, &mut engine);
+        *engine.predictor_mut() = storage.load_predictor()?;
         Ok(())
     }
 
@@ -397,13 +391,18 @@ impl AppRuntime {
         let mut urgent = false;
         let mut llm_opening_prompts: Vec<(String, String, i64)> = Vec::new();
 
+        let use_llm = self.settings.lock().unwrap_or_else(|p| p.into_inner()).llm_assist.enabled;
         for ev in events {
-            if let Some(pid) = ev.source_pid {
+            if ev.event_type == EventType::SessionEnd {
+                self.session_pids.lock().unwrap_or_else(|p| p.into_inner()).remove(&ev.session_id);
+            } else if let Some(pid) = ev.source_pid {
                 if let Ok(mut pids) = self.session_pids.lock() {
                     pids.insert(ev.session_id.clone(), pid);
                 }
             }
-            if !ev.summary.trim().is_empty() {
+            if matches!(ev.event_type, EventType::SessionEnd | EventType::TurnStop) {
+                self.recent_summaries.lock().unwrap_or_else(|p| p.into_inner()).remove(&ev.session_id);
+            } else if use_llm && ev.ingest_channel != IngestChannel::Simulator && !ev.summary.trim().is_empty() {
                 if let Ok(mut map) = self.recent_summaries.lock() {
                     let q = map.entry(ev.session_id.clone()).or_default();
                     if q.len() >= MAX_RECENT_SUMMARIES {
@@ -420,7 +419,7 @@ impl AppRuntime {
                 urgent = true;
             }
 
-            if ev.event_type == EventType::PromptSubmit
+            if use_llm && ev.event_type == EventType::PromptSubmit
                 && ev.ingest_channel != IngestChannel::Simulator
                 && !ev.summary.trim().is_empty()
             {
@@ -682,37 +681,6 @@ impl AppRuntime {
     }
 }
 
-fn hydrate_predictor_locked(storage: &Storage, engine: &mut StateEngine) {
-    let spans = storage
-        .list_stage_spans(&AnalyticsFilter::default())
-        .unwrap_or_default();
-    let stage_obs: Vec<StageObservation> = spans
-        .into_iter()
-        .filter_map(|row| {
-            let dur = row.duration_ms?;
-            Some(StageObservation {
-                repo_id: row.repo_id,
-                agent: row.agent,
-                model: row.model,
-                archetype: row.archetype,
-                stage_kind: row.stage_kind,
-                duration_ms: dur,
-                observed_at_ms: row.ended_at_ms.unwrap_or(row.started_at_ms),
-                retry_round: row.retry_round,
-            })
-        })
-        .collect();
-    let cmd_stats = storage.list_command_stats(None).unwrap_or_default();
-    let predictor = engine.predictor_mut();
-    predictor.load_from_enriched_records(&stage_obs, &cmd_stats);
-
-    if let Ok(report) = storage.get_analytics(&AnalyticsFilter::default()) {
-        if report.overall_p80_coverage > 0.0 {
-            predictor.recalibrate_from_p80_coverage(report.overall_p80_coverage);
-        }
-    }
-}
-
 fn start_background_services(
     app: &AppHandle,
     runtime: Arc<AppRuntime>,
@@ -797,7 +765,9 @@ fn start_background_services(
                     imported = done.imported_sessions,
                     "cold-start backfill complete"
                 );
-                let _ = rt_backfill.rehydrate_predictor_from_storage();
+                if let Err(err) = rt_backfill.rehydrate_predictor_from_storage() {
+                    warn!(error = %err, "failed to refresh predictor after backfill");
+                }
             }
             Err(err) => {
                 warn!(error = %err, "cold-start backfill failed");
@@ -829,10 +799,6 @@ fn start_background_services(
                     rt_loop.process_events(&app_loop, batch);
                     dirty = true;
                 }
-                _ = rt_loop.urgent_notify.notified() => {
-                    rt_loop.emit_snapshot_now(&app_loop);
-                    dirty = false;
-                }
                 _ = tick.tick() => {
                     let now_ms = now_utc_ms();
 
@@ -846,8 +812,9 @@ fn start_background_services(
                     // Advance StateEngine timers (stalls, celebration decay, live ETA progression).
                     let (tick_alerts, has_active, persist_batch) = {
                         let mut engine = rt_loop.engine.lock().unwrap_or_else(|p| p.into_inner());
-                        let alerts = engine.tick(now_ms);
+                        // Push one final empty snapshot when the last celebration expires.
                         let has_active = !engine.active_sessions().is_empty();
+                        let alerts = engine.tick(now_ms);
                         let batch = engine.drain_persistence_batch();
                         (alerts, has_active, batch)
                     };
@@ -928,6 +895,7 @@ pub fn run() {
             ipc::focus_session_window,
             ipc::set_hud_mode,
             ipc::get_analytics,
+            ipc::get_archive_size,
             ipc::list_history_sessions,
             ipc::get_session_trace,
             ipc::retrain_baseline,
@@ -951,7 +919,7 @@ pub fn run() {
 mod tests {
     use super::*;
     use deepdeep_core::event::{AgentKind, HostApp, CURRENT_SCHEMA_VERSION};
-    use deepdeep_core::types::{HistoryQuery, HudMode};
+    use deepdeep_core::types::{AnalyticsFilter, HistoryQuery, HudMode};
     use serde_json::json;
     use tempfile::tempdir;
 

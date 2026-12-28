@@ -80,6 +80,11 @@ pub fn set_hud_mode(
 }
 
 #[tauri::command]
+pub fn get_archive_size(state: State<'_, Arc<AppRuntime>>) -> u64 {
+    state.storage.lock().unwrap_or_else(|p| p.into_inner()).db_size_bytes()
+}
+
+#[tauri::command]
 pub fn get_analytics(
     state: State<'_, Arc<AppRuntime>>,
     filter: AnalyticsFilter,
@@ -249,6 +254,12 @@ pub async fn update_settings(
         }
     }
 
+    if updated.hud != prev.hud || updated.notifications != prev.notifications {
+        app.emit("hud:preferences", serde_json::json!({
+            "hud": updated.hud,
+            "notifications": updated.notifications,
+        })).map_err(|e| e.to_string())?;
+    }
     state.emit_snapshot_now(&app);
     Ok(updated)
 }
@@ -283,7 +294,7 @@ pub fn import_archive(
             .import_archive(Path::new(trimmed))
             .map_err(|e| e.to_string())?
     };
-    let _ = state.rehydrate_predictor_from_storage();
+    state.rehydrate_predictor_from_storage().map_err(|e| e.to_string())?;
     Ok(result)
 }
 
@@ -331,7 +342,7 @@ pub fn open_or_focus_dashboard(
 
     let url = format!("index.html{hash_route}");
     WebviewWindowBuilder::new(app, "dashboard", WebviewUrl::App(url.into()))
-        .title("DeepDeep — 历史分析与设置")
+        .title("DeepDeep — 任务概览与分析")
         .inner_size(1120.0, 740.0)
         .min_inner_size(860.0, 560.0)
         .center()
@@ -345,6 +356,7 @@ pub fn open_or_focus_dashboard(
 /// characters (`&`, `?`, `#`, `+`, `%`, spaces) never corrupt `URLSearchParams`.
 pub fn build_dashboard_hash(tab: Option<&str>, session_id: Option<&str>) -> String {
     let tab_seg = match tab {
+        Some("overview") => "overview",
         Some("history") => "history",
         Some("settings") => "settings",
         _ => "analytics",

@@ -120,16 +120,16 @@ export function DetailPopover({
     <section
       aria-label="预测拆解详情"
       data-testid="hud-detail-popover"
-      className="mt-2 w-[364px] overflow-hidden rounded-2xl border border-white/12 bg-[#071326]/95 shadow-[0_18px_46px_-12px_rgba(2,10,24,0.92)] backdrop-blur-xl"
+      className="hud-panel"
     >
       {/* Header Bar */}
-      <header className="flex items-center justify-between border-b border-white/8 px-3 py-2">
+      <header className="flex items-center justify-between border-b border-abyss-800 px-3 py-2">
         <div className="flex items-center gap-1.5">
           {sessionCount > 1 && (
             <button
               type="button"
               onClick={onSwitchToQueue}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-slate-400 transition hover:bg-white/6 hover:text-slate-200"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-slate-400 transition hover:bg-abyss-950 hover:text-slate-200"
             >
               <Layers className="h-3 w-3" />
               并行队列 ({sessionCount})
@@ -155,7 +155,7 @@ export function DetailPopover({
             type="button"
             onClick={onClose}
             aria-label="收起预测拆解"
-            className="rounded-md p-1 text-slate-400 transition hover:bg-white/8 hover:text-slate-200"
+            className="rounded-md p-1 text-slate-400 transition hover:bg-abyss-950 hover:text-slate-200"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -165,7 +165,7 @@ export function DetailPopover({
       {focusFeedback && (
         <div
           role="status"
-          className={`border-b border-white/8 px-3 py-1.5 text-[11px] ${
+          className={`border-b border-abyss-800 px-3 py-1.5 text-[11px] ${
             focusFeedback.needs_permission
               ? "bg-amber-500/12 text-amber-200"
               : "bg-sky-500/12 text-sky-200"
@@ -180,18 +180,18 @@ export function DetailPopover({
         </div>
       )}
 
-      <div className="deepdeep-scroll max-h-[420px] space-y-3 overflow-y-auto p-3">
+      <div className="deepdeep-scroll  space-y-3 overflow-y-auto p-3">
         {/* Session Identity & Title */}
         <div>
           <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
             <span className={`rounded px-1.5 py-0.5 font-mono font-semibold ${agentChip.className}`}>
               {agentChip.label}
             </span>
-            <span className="rounded bg-white/6 px-1.5 py-0.5 text-slate-300">
+            <span className="rounded bg-abyss-950 px-1.5 py-0.5 text-slate-300">
               {formatHostBranchTag(session)}
             </span>
             {session.model && (
-              <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-slate-400">
+              <span className="rounded bg-abyss-950 px-1.5 py-0.5 font-mono text-slate-400">
                 {session.model}
               </span>
             )}
@@ -203,7 +203,7 @@ export function DetailPopover({
 
         {/* Dual ETA Readout Strip (Current Stage vs Whole Turn) */}
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-xl border border-white/8 bg-white/[0.03] px-2.5 py-2">
+          <div className="rounded-xl border border-abyss-800 bg-abyss-950 px-2.5 py-2">
             <span className="text-[10px] text-slate-400">当前阶段剩余</span>
             <p className="mt-0.5 font-mono text-xs font-semibold text-sky-100">
               {stageEta.primary}
@@ -212,8 +212,8 @@ export function DetailPopover({
               已耗时 {formatDurationShort(session.stage_progress.elapsed_ms)}
             </p>
           </div>
-          <div className="rounded-xl border border-white/8 bg-white/[0.03] px-2.5 py-2">
-            <span className="text-[10px] text-slate-400">本轮总 ETA</span>
+          <div className="rounded-xl border border-abyss-800 bg-abyss-950 px-2.5 py-2">
+            <span className="text-[10px] text-slate-400">本轮预计剩余</span>
             <p className="mt-0.5 font-mono text-xs font-semibold text-slate-100">
               {turnEta.primary}
             </p>
@@ -228,12 +228,12 @@ export function DetailPopover({
         {/* Elapsed vs Historical P50 / P80 Visual Comparison Bar */}
         <div
           data-testid="detail-baseline-gauge"
-          className="rounded-xl border border-white/8 bg-white/[0.025] p-2.5"
+          className="rounded-xl border border-abyss-800 bg-abyss-950 p-2.5"
         >
           <div className="flex items-center justify-between text-[10px]">
             <span className="inline-flex items-center gap-1 font-medium text-slate-300">
               <Clock className="h-3 w-3 text-sky-300" />
-              当前耗时 vs 历史基线
+              历史基线
             </span>
             <span className="font-mono text-slate-400">
               已用 {formatDurationShort(elapsedMs)}
@@ -242,7 +242,7 @@ export function DetailPopover({
             </span>
           </div>
 
-          <div className="relative mt-3 mb-4 h-2.5 w-full rounded-full bg-white/8">
+          <div className="relative my-2 h-2.5 w-full rounded-full bg-abyss-950">
             <div
               className={`h-full rounded-full transition-[width] duration-300 ${
                 session.stage_progress.is_overrun
@@ -259,7 +259,7 @@ export function DetailPopover({
                 className="pointer-events-none absolute -top-1 bottom-0 flex -translate-x-1/2 flex-col items-center"
               >
                 <span className="h-4 w-[2px] rounded-full bg-sky-300 shadow-[0_0_6px_rgba(125,211,252,0.8)]" />
-                <span className="mt-0.5 whitespace-nowrap font-mono text-[9px] font-medium text-sky-300">
+                <span className="sr-only">
                   P50 {formatDurationShort(p50Ms!)}
                 </span>
               </div>
@@ -272,7 +272,7 @@ export function DetailPopover({
                 className="pointer-events-none absolute -top-1 bottom-0 flex -translate-x-1/2 flex-col items-center"
               >
                 <span className="h-4 w-[2px] rounded-full bg-amber-300 shadow-[0_0_6px_rgba(252,211,77,0.75)]" />
-                <span className="mt-0.5 whitespace-nowrap font-mono text-[9px] font-medium text-amber-300">
+                <span className="sr-only">
                   P80 {formatDurationShort(p80Ms!)}
                 </span>
               </div>
@@ -284,7 +284,7 @@ export function DetailPopover({
         {session.plan_items.length > 0 ? (
           <div data-testid="detail-plan-checklist" className="space-y-1.5">
             <div className="flex items-center justify-between text-[10px]">
-              <span className="font-medium text-slate-300">显式计划步骤</span>
+              <span className="font-medium text-slate-300">计划步骤</span>
               <span className="font-mono text-slate-400">
                 {session.plan_items.filter((i) => i.status === "completed").length}/
                 {session.plan_items.length} 完成
@@ -299,7 +299,7 @@ export function DetailPopover({
                     className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[11px] ${
                       isActive
                         ? "bg-sky-500/12 text-sky-100 ring-1 ring-sky-400/25"
-                        : "bg-white/[0.02] text-slate-300"
+                        : "bg-abyss-950 text-slate-300"
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-1.5">
@@ -362,7 +362,7 @@ export function DetailPopover({
                         ? "bg-sky-500/20 text-sky-100 ring-1 ring-sky-400/40"
                         : done
                           ? "bg-emerald-500/12 text-emerald-200"
-                          : "bg-white/[0.03] text-slate-500"
+                          : "bg-abyss-950 text-slate-500"
                     }`}
                   >
                     <span className="text-[10px] font-semibold">{st.short}</span>
@@ -376,16 +376,16 @@ export function DetailPopover({
         {/* Explainable Prediction Basis Card */}
         <div
           data-testid="detail-reason-card"
-          className="space-y-2 rounded-xl border border-white/8 bg-white/[0.03] p-2.5"
+          className="space-y-2 rounded-xl border border-abyss-800 bg-abyss-950 p-2.5"
         >
           <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
             <span className={`rounded px-1.5 py-0.5 font-medium ${confidenceMeta.className}`}>
               {confidenceMeta.label}
             </span>
-            <span className="rounded bg-white/8 px-1.5 py-0.5 text-slate-200">
+            <span className="rounded bg-abyss-950 px-1.5 py-0.5 text-slate-200">
               {formatBucketLabel(session.bucket_level)}
             </span>
-            <span className="rounded bg-white/6 px-1.5 py-0.5 font-mono text-slate-300">
+            <span className="rounded bg-abyss-950 px-1.5 py-0.5 font-mono text-slate-300">
               n={session.sample_count}
             </span>
             {session.turn_progress.pace_factor != null && (
@@ -394,7 +394,7 @@ export function DetailPopover({
               </span>
             )}
             {session.active_command && (
-              <span className="inline-flex items-center gap-1 rounded bg-white/8 px-1.5 py-0.5 font-mono text-emerald-200">
+              <span className="inline-flex items-center gap-1 rounded bg-abyss-950 px-1.5 py-0.5 font-mono text-emerald-200">
                 <Terminal className="h-2.5 w-2.5" />
                 {session.active_command}
               </span>
@@ -436,7 +436,7 @@ export function DetailPopover({
                   <button
                     type="button"
                     onClick={() => onOpenDashboard("history", ref.session_id)}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg bg-white/[0.025] px-2 py-1.5 text-left text-[11px] text-slate-300 transition hover:bg-sky-500/12 hover:text-white"
+                    className="flex w-full items-center justify-between gap-2 rounded-lg bg-abyss-950 px-2 py-1.5 text-left text-[11px] text-slate-300 transition hover:bg-sky-500/12 hover:text-sky-300"
                   >
                     <span className="truncate">{ref.title}</span>
                     <span className="shrink-0 font-mono text-[10px] text-slate-400">

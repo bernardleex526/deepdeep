@@ -22,6 +22,7 @@ use crate::event::{
     now_utc_ms, AgentEvent, AgentKind, ConfidenceLevel, EventType, HostApp, IngestChannel,
     PlanItem, StageKind, TaskArchetype,
 };
+use crate::predictor::{EtaPredictor, StageObservation};
 use crate::types::{
     AccuracyPoint, AnalyticsFilter, AnalyticsReport, ArchiveOpResult, BucketLevel,
     CommandLeaderboardItem, EventRecord, HistoryQuery, PagedSessions, PredictionSnapshotRecord,
@@ -367,6 +368,43 @@ impl Storage {
             ],
         )?;
         Ok(self.conn.last_insert_rowid())
+    }
+
+    /// Rebuild from persisted samples once, streaming completed spans in chronological order.
+    pub fn load_predictor(&self) -> Result<EtaPredictor, StorageError> {
+        let mut predictor = EtaPredictor::new();
+        let mut stmt = self.conn.prepare(
+            "SELECT repo_id, agent, model, archetype, stage_kind, duration_ms,
+                    COALESCE(ended_at_ms, started_at_ms), retry_round
+             FROM stage_spans WHERE duration_ms IS NOT NULL ORDER BY started_at_ms",
+        )?;
+        let mut rows = stmt.query([])?;
+        while let Some(row) = rows.next()? {
+            predictor.observe_stage_sample(&StageObservation {
+                repo_id: row.get(0)?,
+                agent: AgentKind::from_str_loose(&row.get::<_, String>(1)?),
+                model: row.get(2)?,
+                archetype: TaskArchetype::from_str_loose(&row.get::<_, String>(3)?),
+                stage_kind: StageKind::from_str_loose(&row.get::<_, String>(4)?)
+                    .unwrap_or(StageKind::Coding),
+                duration_ms: row.get(5)?,
+                observed_at_ms: row.get(6)?,
+                retry_round: row.get(7)?,
+            });
+        }
+        for stat in self.list_command_stats(None)? {
+            predictor.observe_command_stat(&stat);
+        }
+        let coverage: Option<f64> = self.conn.query_row(
+            "SELECT AVG(actual_remaining_ms <= pred_p80_ms) FROM prediction_snapshots
+             WHERE actual_remaining_ms IS NOT NULL",
+            [],
+            |row| row.get(0),
+        )?;
+        if let Some(coverage) = coverage {
+            predictor.recalibrate_from_p80_coverage(coverage);
+        }
+        Ok(predictor)
     }
 
     /// Lists persisted stage spans matching optional `AnalyticsFilter` criteria.

@@ -8,7 +8,7 @@
  */
 
 import { BellRing, ExternalLink, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DEFAULT_WHALE_SKIN,
   dismissSession,
@@ -16,9 +16,11 @@ import {
   getHudSnapshot,
   getSettings,
   listSkins,
+  isTauriRuntime,
   onHudAlert,
   onHudStateUpdated,
   onSkinChanged,
+  subscribeEvent,
   openDashboardWindow,
   pinSession,
   setDemoMode,
@@ -48,13 +50,14 @@ export interface HudAppProps {
   ) => void;
 }
 
-export function HudApp({
-  embeddedPreview = false,
-  onOpenDashboard,
-}: HudAppProps = {}) {
+export function useHud({ onOpenDashboard }: HudAppProps, overview = false) {
   const [snapshot, setSnapshot] = useState<HudSnapshot | null>(null);
-  const [settings, setSettings] = useState<AppSettings | null>(null);
-  const [activeSkin, setActiveSkin] = useState<SkinManifest>(DEFAULT_WHALE_SKIN);
+  const [settings, setSettings] = useState<Pick<
+    AppSettings,
+    "hud" | "notifications"
+  > | null>(null);
+  const [activeSkin, setActiveSkin] =
+    useState<SkinManifest>(DEFAULT_WHALE_SKIN);
   const [localMode, setLocalMode] = useState<HudMode>("compact");
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
     null,
@@ -75,7 +78,7 @@ export function HudApp({
 
   const snapshotRef = useRef<HudSnapshot | null>(null);
   snapshotRef.current = snapshot;
-  const settingsRef = useRef<AppSettings | null>(null);
+  const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const skinRef = useRef<SkinManifest>(activeSkin);
   skinRef.current = activeSkin;
@@ -116,10 +119,11 @@ export function HudApp({
     void Promise.all([getHudSnapshot(), getSettings(), listSkins()]).then(
       ([snap, cfg, skins]) => {
         if (!mounted) return;
+        snap = snapshotRef.current ?? snap;
         snapshotRef.current = snap;
         setSnapshot(snap);
-        setLocalMode(snap.hud_mode);
-        setSettings(cfg);
+        if (!overview && isTauriRuntime()) setLocalMode(snap.hud_mode);
+        setSettings({ hud: cfg.hud, notifications: cfg.notifications });
         configureChime({
           muted: snap.muted,
           volume: cfg.notifications.volume,
@@ -134,12 +138,26 @@ export function HudApp({
 
     void onHudStateUpdated((next) => {
       if (!mounted) return;
-      const prevMuted = snapshotRef.current?.muted;
+      const prev = snapshotRef.current;
+      if (prev?.demo_scenario !== next.demo_scenario || next.dnd_enabled)
+        setActiveAlert(null);
       snapshotRef.current = next;
       setSnapshot(next);
-      if (prevMuted !== next.muted) {
+      if (prev?.muted !== next.muted) {
         configureChime({ muted: next.muted });
       }
+    }).then((fn) => {
+      if (mounted) unlisteners.push(fn);
+      else fn();
+    });
+
+    void subscribeEvent("hud:preferences", ({ hud, notifications }) => {
+      setSettings({ hud, notifications });
+      configureChime({
+        muted: notifications.muted,
+        volume: notifications.volume,
+      });
+      if (!notifications.enabled) setActiveAlert(null);
     }).then((fn) => {
       if (mounted) unlisteners.push(fn);
       else fn();
@@ -153,11 +171,23 @@ export function HudApp({
       else fn();
     });
 
+    // The native floating window already plays each notification.
     void onHudAlert((alert) => {
+      if (overview && isTauriRuntime()) return;
       if (!mounted) return;
       const liveSnap = snapshotRef.current;
       const cfg = settingsRef.current;
-      const dnd = liveSnap?.dnd_enabled ?? cfg?.notifications.dnd_enabled ?? false;
+      const { dnd_start_hour: start, dnd_end_hour: end } =
+        cfg?.notifications ?? {};
+      const hour = new Date().getHours();
+      const quiet =
+        start != null &&
+        end != null &&
+        (start < end
+          ? hour >= start && hour < end
+          : start !== end && (hour >= start || hour < end));
+      const dnd =
+        quiet || (liveSnap?.dnd_enabled ?? cfg?.notifications.dnd_enabled);
       const muted = liveSnap?.muted ?? cfg?.notifications.muted ?? false;
       const enabled = cfg?.notifications.enabled ?? true;
       const kindAllowed =
@@ -215,39 +245,78 @@ export function HudApp({
   // Escape collapses queue/detail back to compact mode
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && (localMode === "queue" || localMode === "detail")) {
+      if (
+        e.key === "Escape" &&
+        (localMode === "queue" || localMode === "detail")
+      ) {
         setLocalMode("compact");
-        void setHudMode("compact");
+        if (!overview) void setHudMode("compact");
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [localMode]);
+  }, [localMode, overview]);
 
   const sessions = snapshot?.sessions ?? [];
+  const focusSession =
+    sessions.find((s) => s.session_id === snapshot?.focus_session_id) ?? null;
+  const detailSession = selectedSessionId
+    ? (sessions.find((s) => s.session_id === selectedSessionId) ?? null)
+    : focusSession;
 
-  const focusSession = useMemo(() => {
-    if (!snapshot || sessions.length === 0) return null;
-    return (
-      sessions.find((s) => s.session_id === snapshot.focus_session_id) ??
-      sessions[0] ??
-      null
-    );
-  }, [snapshot, sessions]);
-
-  const detailSession = useMemo(() => {
-    if (sessions.length === 0) return null;
-    if (selectedSessionId) {
-      const found = sessions.find((s) => s.session_id === selectedSessionId);
-      if (found) return found;
+  const autoHidden = useRef(false);
+  const idle =
+    snapshot?.sessions.length === 0 && localMode === "compact" && !speechBubble;
+  const hud = settings?.hud;
+  useEffect(() => {
+    if (overview || !isTauriRuntime() || !hud) return;
+    if (!idle || hud.always_visible) {
+      if (autoHidden.current) {
+        autoHidden.current = false;
+        void import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
+          getCurrentWindow().show(),
+        );
+      }
+      return;
     }
-    return focusSession;
-  }, [sessions, selectedSessionId, focusSession]);
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      const win = getCurrentWindow();
+      if ((await win.isVisible()) && !cancelled) {
+        autoHidden.current = true;
+        await win.hide();
+      }
+    }, hud.auto_hide_delay_secs * 1000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [overview, idle, hud]);
 
-  const changeMode = useCallback((next: HudMode) => {
-    setLocalMode(next);
-    void setHudMode(next);
-  }, []);
+  const changeMode = useCallback(
+    (next: HudMode) => {
+      setLocalMode(next);
+      if (!overview) void setHudMode(next);
+    },
+    [overview],
+  );
+
+  useEffect(() => {
+    if (snapshot && selectedSessionId && !detailSession) {
+      setSelectedSessionId(null);
+      if (localMode === "detail") changeMode("compact");
+    }
+    if (snapshot && localMode === "queue" && !sessions.length)
+      changeMode("compact");
+  }, [
+    snapshot,
+    selectedSessionId,
+    detailSession,
+    localMode,
+    sessions.length,
+    changeMode,
+  ]);
 
   const showBubble = useCallback((text: string, durationMs = 3200) => {
     setSpeechBubble(text);
@@ -273,12 +342,20 @@ export function HudApp({
     );
     showBubble(line, 3200);
 
-    const muted = snapshot?.muted ?? settings?.notifications.muted ?? false;
+    const muted =
+      snapshot?.muted || snapshot?.dnd_enabled || settings?.notifications.muted;
     playChime("poke", {
       muted,
       volume: settings?.notifications.volume ?? 0.6,
     });
-  }, [activeSkin, focusSession, settings, showBubble, snapshot?.muted]);
+  }, [
+    activeSkin,
+    focusSession,
+    settings,
+    showBubble,
+    snapshot?.muted,
+    snapshot?.dnd_enabled,
+  ]);
 
   const handleDragStart = useCallback(() => {
     setInteractionOverride("dragging");
@@ -316,6 +393,7 @@ export function HudApp({
   );
 
   const handleFocusWindow = useCallback((sessionId: string) => {
+    setActiveAlert((alert) => (alert?.session_id === sessionId ? null : alert));
     void focusSessionWindow(sessionId).then((res) => {
       setFocusFeedback(res);
       if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
@@ -354,73 +432,146 @@ export function HudApp({
     void setDemoMode(true, "orca_parallel");
   }, []);
 
-  const baseMascotState: MascotState =
-    localMode === "edge_peek"
-      ? "edge_peek"
-      : (snapshot?.mascot_state ?? "idle_sleep");
   const effectiveMascotState: MascotState =
     localMode === "edge_peek"
       ? "edge_peek"
-      : (interactionOverride ?? baseMascotState);
+      : (interactionOverride ?? snapshot?.mascot_state ?? "idle_sleep");
 
   const reducedMotion = settings?.hud.reduced_motion ?? false;
+  const allowPeek = settings?.hud.edge_peek_enabled ?? true;
+  useEffect(() => {
+    if (!allowPeek && localMode === "edge_peek") changeMode("compact");
+  }, [allowPeek, localMode, changeMode]);
+
+  const alertBanner = activeAlert && localMode !== "edge_peek" && (
+    <div
+      role="alert"
+      data-testid="hud-alert-banner"
+      className={`mb-2 flex w-[364px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] shadow-lg backdrop-blur-xl ${
+        activeAlert.kind === "waiting_approval"
+          ? "border-amber-400/40 bg-amber-950/85 text-white"
+          : activeAlert.kind === "done"
+            ? "border-sky-400/40 bg-blue-700 text-white"
+            : "border-rose-400/40 bg-rose-950/85 text-white"
+      }`}
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <BellRing className="h-3.5 w-3.5 shrink-0" />
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{activeAlert.title}</p>
+          <p className="truncate text-[10px] opacity-85">
+            {activeAlert.message}
+          </p>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        {activeAlert.kind !== "done" && (
+          <button
+            type="button"
+            onClick={() => {
+              handleFocusWindow(activeAlert.session_id);
+              setActiveAlert(null);
+            }}
+            className="inline-flex items-center gap-1 rounded-md bg-white/12 px-2 py-0.5 text-[10px] font-medium transition hover:bg-white/22"
+          >
+            <ExternalLink className="h-2.5 w-2.5" />
+            查看
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setActiveAlert(null)}
+          aria-label="关闭提醒"
+          className="rounded p-0.5 opacity-75 transition hover:bg-white/10 hover:opacity-100"
+        >
+          <X className="h-3 w-3" />
+        </button>
+      </div>
+    </div>
+  );
+  const detailPanel = localMode === "detail" && detailSession && (
+    <DetailPopover
+      session={detailSession}
+      sessionCount={sessions.length}
+      focusFeedback={focusFeedback}
+      onFocusWindow={handleFocusWindow}
+      onSwitchToQueue={() => changeMode(overview ? "compact" : "queue")}
+      onOpenDashboard={handleOpenDashboard}
+      onClose={() => changeMode("compact")}
+    />
+  );
+
+  return {
+    snapshot,
+    allowPeek,
+    sessions,
+    localMode,
+    focusSession,
+    detailSession,
+    focusFeedback,
+    activeSkin,
+    effectiveMascotState,
+    speechBubble,
+    reducedMotion,
+    alertBanner,
+    detailPanel,
+    handlePoke,
+    handleDragStart,
+    handleDragEnd,
+    handleOpenDashboard,
+    handleStartDemo,
+    handleSelectFromQueue,
+    handleToggleQueue,
+    handleToggleDetail,
+    handleToggleEdgePeek,
+    handlePinSession,
+    handleFocusWindow,
+    handleDismissSession,
+    changeMode,
+  };
+}
+
+export function HudApp({
+  embeddedPreview = false,
+  onOpenDashboard,
+}: HudAppProps = {}) {
+  const {
+    allowPeek,
+    sessions,
+    localMode,
+    focusSession,
+    detailSession,
+    focusFeedback,
+    activeSkin,
+    effectiveMascotState,
+    speechBubble,
+    reducedMotion,
+    alertBanner,
+    detailPanel,
+    handlePoke,
+    handleDragStart,
+    handleDragEnd,
+    handleOpenDashboard,
+    handleStartDemo,
+    handleSelectFromQueue,
+    handleToggleQueue,
+    handleToggleDetail,
+    handleToggleEdgePeek,
+    handlePinSession,
+    handleFocusWindow,
+    handleDismissSession,
+    changeMode,
+  } = useHud({ onOpenDashboard });
 
   return (
     <div
       data-testid="deepdeep-hud-root"
       data-reduced-motion={reducedMotion ? "true" : "false"}
-      className={`inline-flex flex-col items-end font-sans text-slate-100 ${
+      className={`hud relative inline-flex max-w-full flex-col items-end font-sans text-slate-100 ${
         embeddedPreview ? "p-2" : "p-3"
       }`}
     >
-      {/* Transient Key-Node Alert Banner */}
-      {activeAlert && localMode !== "edge_peek" && (
-        <div
-          role="alert"
-          data-testid="hud-alert-banner"
-          className={`mb-2 flex w-[364px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] shadow-lg backdrop-blur-xl ${
-            activeAlert.kind === "waiting_approval"
-              ? "border-amber-400/40 bg-amber-950/85 text-amber-100"
-              : activeAlert.kind === "done"
-                ? "border-sky-400/40 bg-sky-950/85 text-sky-100"
-                : "border-rose-400/40 bg-rose-950/85 text-rose-100"
-          }`}
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <BellRing className="h-3.5 w-3.5 shrink-0" />
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{activeAlert.title}</p>
-              <p className="truncate text-[10px] opacity-85">
-                {activeAlert.message}
-              </p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {activeAlert.kind !== "done" && (
-              <button
-                type="button"
-                onClick={() => {
-                  handleFocusWindow(activeAlert.session_id);
-                  setActiveAlert(null);
-                }}
-                className="inline-flex items-center gap-1 rounded-md bg-white/12 px-2 py-0.5 text-[10px] font-medium transition hover:bg-white/22"
-              >
-                <ExternalLink className="h-2.5 w-2.5" />
-                查看
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setActiveAlert(null)}
-              aria-label="关闭提醒"
-              className="rounded p-0.5 opacity-75 transition hover:bg-white/10 hover:opacity-100"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-        </div>
-      )}
-
+      {alertBanner}
       {/* Compact Focus Capsule (or Edge-Peek Dock) */}
       <FocusCapsule
         focusSession={focusSession}
@@ -430,7 +581,7 @@ export function HudApp({
         hudMode={localMode}
         speechBubble={speechBubble}
         paused={reducedMotion}
-        embeddedPreview={embeddedPreview}
+        allowPeek={allowPeek}
         onPoke={handlePoke}
         onToggleQueue={handleToggleQueue}
         onToggleDetail={handleToggleDetail}
@@ -457,18 +608,7 @@ export function HudApp({
         />
       )}
 
-      {/* Expandable Prediction Breakdown Detail Popover */}
-      {localMode === "detail" && detailSession && (
-        <DetailPopover
-          session={detailSession}
-          sessionCount={sessions.length}
-          focusFeedback={focusFeedback}
-          onFocusWindow={handleFocusWindow}
-          onSwitchToQueue={() => changeMode("queue")}
-          onOpenDashboard={handleOpenDashboard}
-          onClose={() => changeMode("compact")}
-        />
-      )}
+      {detailPanel}
     </div>
   );
 }

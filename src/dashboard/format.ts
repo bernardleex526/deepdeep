@@ -221,14 +221,14 @@ export const DEMO_SCENARIOS: DemoScenarioOption[] = [
   {
     id: "single_smooth",
     title: "单任务顺畅流",
-    shortTitle: "单任务顺畅流",
+    shortTitle: "单任务",
     description: "显式 5 步计划完整走完探索、规划、编码、验证到撒花收工",
     accentClass: "text-whale-coding",
   },
   {
     id: "orca_parallel",
     title: "Orca 多分支并行",
-    shortTitle: "Orca 多分支并行",
+    shortTitle: "多任务并行",
     description: "同一仓库 4 个 worktree 任务并行推进，演示智能焦点与 +N 队列",
     accentClass: "text-whale-exploring",
   },
@@ -242,14 +242,14 @@ export const DEMO_SCENARIOS: DemoScenarioOption[] = [
   {
     id: "retry_overrun",
     title: "重试超时重校准",
-    shortTitle: "重试超时重校准",
+    shortTitle: "超时重试",
     description: "pytest 连续失败进入第 2 轮重试，超时动态重估永不卡死 99%",
     accentClass: "text-whale-alert",
   },
   {
     id: "stalled_recovery",
     title: "卡死恢复",
-    shortTitle: "卡死恢复",
+    shortTitle: "停滞恢复",
     description: "静默超过动态阈值触发 Stalled 预警，收到新事件后平滑恢复",
     accentClass: "text-whale-planning",
   },

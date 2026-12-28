@@ -58,6 +58,8 @@ impl NotificationDispatcher {
             }
         }
 
+        self.last_sent_ms
+            .retain(|_, at| alert.timestamp_ms.saturating_sub(*at) < cooldown_ms);
         self.last_sent_ms.insert(key, alert.timestamp_ms);
         true
     }

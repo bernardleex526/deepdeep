@@ -165,7 +165,9 @@ export function HistoryReplayView({
         setPaged(res);
         setListLoading(false);
         setSelectedSessionId((current) => {
-          if (current) return current;
+          if (current === initialSessionId && current && !query.search && !query.agent &&
+              !query.status && !query.repo_id && page === 1) return current;
+          if (res.items.some(item => item.session_id === current)) return current;
           return res.items[0]?.session_id ?? null;
         });
       })
@@ -178,18 +180,19 @@ export function HistoryReplayView({
     return () => {
       active = false;
     };
-  }, [search, agentFilter, statusFilter, repoFilter, page]);
+  }, [search, agentFilter, statusFilter, repoFilter, page, initialSessionId]);
 
   // Fetch full trace when a session is selected
   useEffect(() => {
+    setTrace(null);
+    setTraceError(null);
     if (!selectedSessionId) {
-      setTrace(null);
+      setTraceLoading(false);
       return;
     }
 
     let active = true;
     setTraceLoading(true);
-    setTraceError(null);
 
     void getSessionTrace(selectedSessionId)
       .then((data) => {
@@ -324,7 +327,7 @@ export function HistoryReplayView({
                   setRepoFilter("");
                   setPage(1);
                 }}
-                className="ml-2 shrink-0 text-sky-300 hover:text-white"
+                className="ml-2 shrink-0 text-sky-300 hover:text-sky-100"
               >
                 清除
               </button>
@@ -485,7 +488,7 @@ export function HistoryReplayView({
         ) : !trace ? (
           <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-abyss-700 bg-abyss-900/50 text-xs text-slate-400">
             <Database className="h-6 w-6 text-abyss-600" />
-            <p>请在左侧选择一个归档会话以回放完整时间轴与预测偏差</p>
+            <p>选择会话，查看执行过程与预测偏差</p>
           </div>
         ) : (
           <>

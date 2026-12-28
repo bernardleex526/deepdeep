@@ -10,7 +10,7 @@
 
 - **透明置顶悬浮胶囊 HUD & Q 版鲸鱼娘（Deep-chan）**：
   - 双层进度条（主条为当前阶段/计划步骤进度，底条为整轮任务总进度），配合诚实置信度区间（`约 1m 20s` / `1–2.5m` / `2–5m · 校准中`）。
-  - 原创分层矢量 SVG 鲸鱼娘覆盖 8 大状态（`idle_sleep` / `exploring` / `planning` / `coding` / `verifying` / `waiting_approval` / `retrying_stalled` / `celebrating`）与 3 项微互动（戳一戳气泡与水泡音效、拖拽晃动、贴边半隐藏 Edge Peek）。
+  - 原创鲸鱼娘用 SVG 叠加动作特效，按当前状态加载一张透明 WebP 插画。覆盖 8 大状态（`idle_sleep` / `exploring` / `planning` / `coding` / `verifying` / `waiting_approval` / `retrying_stalled` / `celebrating`）与 3 项微互动（戳一戳气泡与水泡音效、拖拽晃动、贴边半隐藏 Edge Peek）。
   - 多任务智能焦点调度（`WaitingApproval 100 > Stalled 85 > Retrying 75 > FinishingSoon 65 > Running 50 > RecentlyDone 30`）+ 5 秒防抖驻留，支持展开并行队列、手动 `Pin` 钉住与一键唤起目标终端/ADE 窗口。
 - **纯本地统计 ETA 预测引擎（`deepdeep-core`）**：
   - 显式计划（`TodoWrite` / `update_plan` / `update_steps`）优先，无计划时自动归类为 `Exploring → Planning → Coding → Verifying → Summarizing` 五阶段并带防抖滞后。
@@ -18,7 +18,7 @@
   - 可选稀疏 LLM / Ollama 语义辅助（**默认关闭**，100% 离线零费用）。
 - **纯本地完整归档与分析看板**：
   - 本机 SQLite WAL 模式完整归档会话、步骤、命令耗时与预测快照，默认自动对常见 API Key / Bearer Token 脱敏，零遥测、绝不主动上传云端。
-  - 独立懒加载分析窗口提供阶段耗时分布、最慢命令排行、MAE 与 P80 区间覆盖率趋势、一键离线重训、历史任务全轨迹回放以及 SQLite 备份导入/导出。
+  - 按需加载的统计、历史和设置页面提供阶段耗时分布、最慢命令排行、MAE 与 P80 区间覆盖率趋势、一键离线重训、历史任务全轨迹回放以及 SQLite 备份导入/导出。
 
 ---
 
@@ -47,7 +47,11 @@ pnpm install
 pnpm dev
 ```
 
-打开终端提示的地址（默认 `http://localhost:1420`）即可预览桌面悬浮 HUD 与完整看板；也可直接访问 `#hud` 或 `#dashboard` 单独调试对应窗口。
+打开终端提示的地址（默认 `http://localhost:1420`）进入任务概览。主卡片展示本轮总进度和预计剩余时间，点击任意任务可查看当前步骤、预测区间和历史基线。用图钉固定焦点，点击鲸鱼娘可以互动。浏览器中的任务、审批、集成和归档操作均为模拟。
+
+- 点击右上角「悬浮预览」查看紧凑窗口。桌面版可从托盘打开任务概览，或用默认快捷键 `Ctrl/Cmd + Shift + D` 显示和隐藏悬浮窗。
+- `#hud`、`#dashboard/overview`、`#dashboard/analytics`、`#dashboard/history` 和 `#dashboard/settings` 可单独访问各视图。
+- 内置角色资源在 [public/whale](./public/whale)。在「设置与集成 → 通知与悬浮窗」开启「减少动态效果」可保留状态插画并暂停内置循环动画。
 
 ### 2. 运行与打包跨平台桌面端（Tauri v2）
 
@@ -104,7 +108,7 @@ curl -sS -X POST http://127.0.0.1:47821/v1/events \
 
 内置默认角色清单位于 [`skins/default-whale/skin.json`](./skins/default-whale/skin.json)（`schema_version: 1`，`renderer: "svg-rig"`，包含全部 11 种状态与中文互动台词）。
 
-支持在「设置与集成 → 皮肤包管理」中导入 `.ddskin`（ZIP 压缩包）实现零代码换肤并实时热切换：
+支持在「设置与集成 → 鲸鱼娘皮肤」中导入 `.ddskin`（ZIP 压缩包）实现零代码换肤并实时热切换：
 
 - 支持的资源类型：`svg-rig`（分层 SVG）、`spritesheet`（横向 PNG/WebP 雪碧图，配置 `frame_width`/`frame_height`/`frames`/`fps`/`loop`）、`webp`、`gif`、`apng`，以及自定义提示音 `sfx`（`wav`/`ogg`/`mp3`/`m4a`）。
 - 缺省某个状态时自动回退至 `fallback_state` 或内置鲸鱼娘对应动作。
@@ -138,7 +142,7 @@ deepdeep/
 │   ├── api/tauri.ts           # Tauri IPC 封装 + 浏览器独立 5 场景演示引擎
 │   ├── types/ipc.ts           # 与 Rust 1:1 对齐的 snake_case 类型契约
 │   ├── audio/chime.ts         # 零依赖 Web Audio 水泡/鲸鸣提示音合成器
-│   ├── hud/                   # 透明悬浮胶囊、多任务队列、预测拆解、Q 版鲸鱼娘 SVG & 皮肤渲染器
+│   ├── hud/                   # 透明悬浮胶囊、多任务队列、预测拆解、Q 版鲸鱼娘动作与皮肤渲染器
 │   └── dashboard/             # 统计分析看板、历史轨迹回放与设置窗口
 ├── skins/default-whale/       # 内置默认鲸鱼娘皮肤清单
 └── fixtures/                  # Claude Code / Codex / Antigravity / Orca 脱敏回归测试固件

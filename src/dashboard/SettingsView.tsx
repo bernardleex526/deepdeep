@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import {
   exportArchive,
-  getAnalytics,
+  getArchiveSize,
   getSettings,
   importArchive,
   importSkinPack,
@@ -44,6 +44,7 @@ import type {
   SettingsPatch,
   SkinManifest,
 } from "../types/ipc";
+import { MascotRenderer } from "../hud/mascot/MascotRenderer";
 import { DEMO_SCENARIOS, formatBytes } from "./format";
 
 interface HookCardMeta {
@@ -175,12 +176,12 @@ export function SettingsView() {
     setLoading(true);
     setError(null);
 
-    void Promise.all([getSettings(), listSkins(), getAnalytics({})])
-      .then(([loadedSettings, loadedSkins, analytics]) => {
+    void Promise.all([getSettings(), listSkins(), getArchiveSize()])
+      .then(([loadedSettings, loadedSkins, archiveSize]) => {
         if (!active) return;
         setSettings(loadedSettings);
         setSkins(loadedSkins);
-        setDbSizeBytes(analytics.db_size_bytes);
+        setDbSizeBytes(archiveSize);
         syncAllDrafts(loadedSettings);
         configureChime({
           muted: loadedSettings.notifications.muted,
@@ -198,6 +199,12 @@ export function SettingsView() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!saveNotice) return;
+    const timer = setTimeout(() => setSaveNotice(null), 3500);
+    return () => clearTimeout(timer);
+  }, [saveNotice]);
 
   const flashNotice = (msg: string) => {
     setSaveNotice(msg);
@@ -419,6 +426,7 @@ export function SettingsView() {
     setError(null);
     try {
       const res = await importArchive(trimmed);
+      setDbSizeBytes(await getArchiveSize());
       setArchiveResult(res);
       flashNotice(res.message);
     } catch (err) {
@@ -459,6 +467,7 @@ export function SettingsView() {
     }
   };
 
+  if (error && !settings) return <p role="alert">{error}</p>;
   if (loading || !settings) {
     return (
       <div className="flex h-64 items-center justify-center rounded-2xl border border-abyss-700/80 bg-abyss-900/80 text-xs text-slate-400">
@@ -473,10 +482,20 @@ export function SettingsView() {
   const nearDbSoftLimit = dbSizeMb >= softLimitMb * 0.8;
 
   return (
-    <div className="space-y-6">
+    <div className="preferences space-y-6">
+      <nav aria-label="设置分组">
+        {[
+          ["hooks", "Agent 集成"], ["skins", "鲸鱼娘皮肤"], ["notify", "通知与悬浮窗"],
+          ["llm", "模型辅助"], ["archive", "本地归档"], ["demo", "演示场景"],
+        ].map(([id, label]) => (
+          <button key={id} onClick={() => document.getElementById(`settings-${id}-heading`)?.scrollIntoView()}>
+            {label}
+          </button>
+        ))}
+      </nav>
       {/* Instant Save Toast / Error Banner */}
       {(saveNotice || error) && (
-        <div className="space-y-2">
+        <div className="save-feedback space-y-2">
           {saveNotice && (
             <div
               role="status"
@@ -498,9 +517,10 @@ export function SettingsView() {
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200"
+              className="flex items-center gap-2 rounded-xl border border-rose-400/35 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200"
             >
               {error}
+              <button onClick={() => setError(null)}>关闭</button>
             </div>
           )}
         </div>
@@ -518,10 +538,10 @@ export function SettingsView() {
               className="flex items-center gap-2 text-sm font-semibold text-slate-100"
             >
               <Plug className="h-4 w-4 text-whale-exploring" />
-              一键 Hooks 集成与本地 HTTP 采集接口
+              Agent 集成
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
-              安全备份原配置并精准合并 DeepDeep 钩子，卸载时无损回滚原有设置
+              安装前自动备份配置。卸载时保留其他设置。
             </p>
           </div>
           <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] text-cyan-200">
@@ -680,10 +700,10 @@ export function SettingsView() {
               className="flex items-center gap-2 text-sm font-semibold text-slate-100"
             >
               <Palette className="h-4 w-4 text-whale-planning" />
-              鲸鱼娘皮肤包管理（Custom Skin Pack）
+              鲸鱼娘皮肤
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
-              零代码热切换二次元角色外观、动画状态与专属气泡台词
+              切换角色、动作和互动台词。
             </p>
           </div>
           <span className="rounded-full border border-violet-400/30 bg-violet-500/10 px-2.5 py-0.5 font-mono text-[11px] text-violet-200">
@@ -710,8 +730,9 @@ export function SettingsView() {
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-slate-100">
+                  <div className="flex items-center gap-3">
+                    <MascotRenderer state="coding" manifest={skin} size={60} paused />
+                    <h3 className="flex-1 text-sm font-semibold text-slate-100">
                       {skin.name}
                     </h3>
                     <span className="rounded-md border border-abyss-700 bg-abyss-900 px-2 py-0.5 font-mono text-[10px] text-sky-300">
@@ -795,10 +816,10 @@ export function SettingsView() {
           className="flex items-center gap-2 text-sm font-semibold text-slate-100"
         >
           <Bell className="h-4 w-4 text-whale-approval" />
-          通知、轻提示音、快捷键与 HUD 行为
+          通知与悬浮窗
         </h2>
         <p className="mt-0.5 text-xs text-slate-400">
-          只在关键节点温柔提醒，支持总静音、免打扰时段与自定义全局显隐快捷键
+          选择提醒时机、音量和悬浮窗快捷键。
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -1010,8 +1031,8 @@ export function SettingsView() {
 
               <SwitchToggle
                 id="toggle-hud-autohide"
-                label="空闲自动隐藏 HUD（15s 后淡出至托盘）"
-                description="关闭后悬浮条保持常驻显示（always_visible）"
+                label={`空闲 ${settings.hud.auto_hide_delay_secs} 秒后隐藏悬浮窗`}
+                description="关闭后悬浮窗将保持显示。"
                 checked={!settings.hud.always_visible}
                 onChange={(autoHide) =>
                   void applyPatch({ hud: { always_visible: !autoHide } })
@@ -1019,9 +1040,16 @@ export function SettingsView() {
               />
 
               <SwitchToggle
+                id="toggle-hud-reduced-motion"
+                label="减少动态效果"
+                description="保留角色状态变化，暂停循环动画。"
+                checked={settings.hud.reduced_motion}
+                onChange={reduced_motion => void applyPatch({ hud: { reduced_motion } })}
+              />
+              <SwitchToggle
                 id="toggle-hud-edge-peek"
                 label="贴边半隐藏（Edge Peek）"
-                description="拖到屏幕边缘时自动收起，仅探出鲸鱼娘半个小脑袋"
+                description="在悬浮窗显示收起按钮，点击后只保留鲸鱼娘。"
                 checked={settings.hud.edge_peek_enabled}
                 onChange={(v) =>
                   void applyPatch({ hud: { edge_peek_enabled: v } })
@@ -1044,10 +1072,10 @@ export function SettingsView() {
               className="flex items-center gap-2 text-sm font-semibold text-slate-100"
             >
               <Sparkles className="h-4 w-4 text-whale-coding" />
-              可选轻量 LLM / Ollama 语义辅助
+              模型辅助
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
-              仅在复杂开局定级或卡死/重试归因时稀疏触发，默认关闭且绝不阻塞核心预测
+              可选用本地或远程模型估计任务难度、分析异常。
             </p>
           </div>
           <span className="rounded-full border border-abyss-700 bg-abyss-950 px-2.5 py-0.5 font-mono text-[11px] text-slate-300">
@@ -1257,7 +1285,7 @@ export function SettingsView() {
               className="flex items-center gap-2 text-sm font-semibold text-slate-100"
             >
               <Database className="h-4 w-4 text-whale-verifying" />
-              纯本地完整归档与迁移
+              本地归档
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
               零遥测、零云端同步；换机可一键迁移已“养熟”的预测基线与完整任务轨迹
@@ -1402,10 +1430,10 @@ export function SettingsView() {
               className="flex items-center gap-2 text-sm font-semibold text-slate-100"
             >
               <Play className="h-4 w-4 text-whale-exploring" />
-              内置模拟演示模式（Simulator）
+              演示场景
             </h2>
             <p className="mt-0.5 text-xs text-slate-400">
-              零副作用虚拟事件流（标记为 simulator），绝不污染真实历史预测基线
+              演示任务不会写入本地历史。
             </p>
           </div>
 

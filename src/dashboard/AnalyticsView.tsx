@@ -210,7 +210,7 @@ function AccuracyDualChart({ points }: { points: AccuracyPoint[] }) {
                   x={padLeft - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  fill="#7dd3fc"
+                  fill="#3561c2"
                   fontSize="10"
                   fontFamily="var(--font-mono)"
                 >
@@ -220,7 +220,7 @@ function AccuracyDualChart({ points }: { points: AccuracyPoint[] }) {
                   x={width - padRight + 8}
                   y={y + 3.5}
                   textAnchor="start"
-                  fill="#6ee7b7"
+                  fill="#178061"
                   fontSize="10"
                   fontFamily="var(--font-mono)"
                 >
@@ -291,7 +291,7 @@ function AccuracyDualChart({ points }: { points: AccuracyPoint[] }) {
                   cx={mc.x}
                   cy={mc.y}
                   r={isHovered ? 5 : 3}
-                  fill="#081226"
+                  fill="#ffffff"
                   stroke="#38bdf8"
                   strokeWidth="2"
                 />
@@ -299,7 +299,7 @@ function AccuracyDualChart({ points }: { points: AccuracyPoint[] }) {
                   cx={pc.x}
                   cy={pc.y}
                   r={isHovered ? 5 : 3}
-                  fill="#081226"
+                  fill="#ffffff"
                   stroke="#34d399"
                   strokeWidth="2"
                 />
@@ -316,7 +316,7 @@ function AccuracyDualChart({ points }: { points: AccuracyPoint[] }) {
                     x={mc.x}
                     y={height - 10}
                     textAnchor="middle"
-                    fill="#94a3b8"
+                    fill="#657396"
                     fontSize="10"
                     fontFamily="var(--font-mono)"
                   >
@@ -457,7 +457,7 @@ export function AnalyticsView({ onNavigateHistory }: AnalyticsViewProps) {
               }
               className="rounded-lg border border-abyss-700 bg-abyss-950 px-3 py-1.5 text-xs text-slate-200 outline-none transition focus:border-whale-coding"
             >
-              <option value="">全部项目 / Repo</option>
+              <option value="">全部项目</option>
               {(report?.available_repos ?? []).map((repo) => (
                 <option key={repo} value={repo}>
                   {formatRepoShort(repo)}
@@ -616,7 +616,7 @@ export function AnalyticsView({ onNavigateHistory }: AnalyticsViewProps) {
         aria-label="核心指标总览"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5"
       >
-        <div className="rounded-2xl border border-abyss-700/80 bg-abyss-900/80 p-4 shadow-md">
+        <div className="rounded-2xl border border-abyss-700/80 bg-abyss-900/80 p-4 shadow-lg">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>总会话数</span>
             <Layers className="h-4 w-4 text-whale-exploring" />
@@ -632,7 +632,7 @@ export function AnalyticsView({ onNavigateHistory }: AnalyticsViewProps) {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-abyss-700/80 bg-abyss-900/80 p-4 shadow-md">
+        <div className="rounded-2xl border border-abyss-700/80 bg-abyss-900/80 p-4 shadow-lg">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>总轮次数</span>
             <Activity className="h-4 w-4 text-whale-planning" />
@@ -644,11 +644,11 @@ export function AnalyticsView({ onNavigateHistory }: AnalyticsViewProps) {
             {loading && !report ? "—" : (report?.total_turns ?? 0)}
           </div>
           <p className="mt-1 text-[11px] text-slate-400">
-            累计跟踪 Prompt → Turn 闭环
+            所有任务的对话轮数
           </p>
         </div>
 
-        <div className="rounded-2xl border border-abyss-700/80 bg-abyss-900/80 p-4 shadow-md">
+        <div className="rounded-2xl border border-abyss-700/80 bg-abyss-900/80 p-4 shadow-lg">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>平均轮次耗时</span>
             <Clock className="h-4 w-4 text-whale-coding" />
@@ -666,7 +666,7 @@ export function AnalyticsView({ onNavigateHistory }: AnalyticsViewProps) {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-abyss-700/80 bg-abyss-900/80 p-4 shadow-md">
+        <div className="rounded-2xl border border-abyss-700/80 bg-abyss-900/80 p-4 shadow-lg">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>预测 MAE</span>
             <Cpu className="h-4 w-4 text-sky-300" />
@@ -683,9 +683,9 @@ export function AnalyticsView({ onNavigateHistory }: AnalyticsViewProps) {
         </div>
 
         <div
-          className={`rounded-2xl border p-4 shadow-md ${
+          className={`rounded-2xl border p-4 shadow-lg ${
             p80Health.isHealthy
-              ? "border-emerald-400/40 bg-emerald-950/25"
+              ? "border-emerald-400/40 bg-emerald-50"
               : "border-abyss-700/80 bg-abyss-900/80"
           }`}
         >
@@ -733,14 +733,14 @@ export function AnalyticsView({ onNavigateHistory }: AnalyticsViewProps) {
             <div>
               <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
                 <BarChart3 className="h-4 w-4 text-whale-coding" />
-                阶段耗时占比拆解
+                阶段耗时占比
               </h2>
               <p className="mt-0.5 text-xs text-slate-400">
                 识别时间主要花在代码探索、实现编码还是构建测试验证
               </p>
             </div>
             <span className="rounded-full border border-abyss-700 bg-abyss-950 px-2.5 py-0.5 text-[11px] text-slate-400">
-              6 阶段视图
+              按阶段
             </span>
           </div>
 
@@ -844,7 +844,7 @@ export function AnalyticsView({ onNavigateHistory }: AnalyticsViewProps) {
             <div>
               <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
                 <TrendingUp className="h-4 w-4 text-whale-verifying" />
-                ETA 准确度趋势复盘
+                ETA 准确度趋势
               </h2>
               <p className="mt-0.5 text-xs text-slate-400">
                 每日预测平均绝对误差（MAE）与 P80 诚实区间命中率走势

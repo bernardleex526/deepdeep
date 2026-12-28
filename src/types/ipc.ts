@@ -579,6 +579,7 @@ export interface ArchiveOpResult {
 export const TAURI_EVENTS = {
   HUD_STATE_UPDATED: "hud:state_updated",
   HUD_ALERT: "hud:alert",
+  HUD_PREFERENCES: "hud:preferences",
   BACKFILL_PROGRESS: "backfill:progress",
   SKIN_CHANGED: "skin:changed",
 } as const;
@@ -588,6 +589,7 @@ export type TauriEventName = (typeof TAURI_EVENTS)[keyof typeof TAURI_EVENTS];
 export interface TauriEventPayloads {
   [TAURI_EVENTS.HUD_STATE_UPDATED]: HudSnapshot;
   [TAURI_EVENTS.HUD_ALERT]: HudAlert;
+  [TAURI_EVENTS.HUD_PREFERENCES]: Pick<AppSettings, "hud" | "notifications">;
   [TAURI_EVENTS.BACKFILL_PROGRESS]: BackfillProgress;
   [TAURI_EVENTS.SKIN_CHANGED]: SkinChangedEvent;
 }

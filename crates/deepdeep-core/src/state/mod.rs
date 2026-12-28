@@ -7,6 +7,7 @@ pub mod anomaly;
 pub mod plan_tracker;
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
@@ -182,8 +183,8 @@ struct SessionTracker {
     active_subagents: HashSet<String>,
 
     // Deduplication state
-    seen_event_id_set: HashSet<String>,
-    seen_event_id_order: VecDeque<String>,
+    seen_event_id_set: HashSet<Arc<str>>,
+    seen_event_id_order: VecDeque<Arc<str>>,
     recent_events: VecDeque<RecentEventRecord>,
 
     // Unfinalized prediction snapshots awaiting `actual_remaining_ms` backfill
@@ -248,8 +249,9 @@ impl SessionTracker {
                 self.seen_event_id_set.remove(&oldest);
             }
         }
-        self.seen_event_id_set.insert(event_id.to_string());
-        self.seen_event_id_order.push_back(event_id.to_string());
+        let id: Arc<str> = Arc::from(event_id);
+        self.seen_event_id_set.insert(Arc::clone(&id));
+        self.seen_event_id_order.push_back(id);
         true
     }
 
@@ -1006,7 +1008,11 @@ impl StateEngine {
     /// live elapsed/ETA progression, and overrun recalibration snapshots) to `now_ms`.
     pub fn tick(&mut self, now_ms: i64) -> Vec<HudAlert> {
         let mut alerts = Vec::new();
-        let ids = self.session_order.clone();
+        // Archived trackers keep their turn counters and dedup history for resumed sessions.
+        if self.sessions.is_empty() {
+            return alerts;
+        }
+        let ids: Vec<_> = self.sessions.iter().map(|s| s.session_id.clone()).collect();
 
         for session_id in ids {
             let mut entered_stalled = false;
@@ -1028,6 +1034,9 @@ impl StateEngine {
                     if now_ms >= until_ms {
                         tracker.celebration_until_ms = None;
                         tracker.phase_classifier.force_stage(StageKind::Idle);
+                        tracker.plan_tracker.reset();
+                        tracker.recent_events = VecDeque::new();
+                        tracker.llm_diagnostic = None;
                     }
                 }
 
@@ -1086,7 +1095,7 @@ impl StateEngine {
         alerts
     }
 
-    /// Returns snapshots of all currently tracked sessions.
+    /// Returns active and recently completed sessions, excluding archived turns.
     pub fn active_sessions(&self) -> &[SessionProgressView] {
         &self.sessions
     }
@@ -1490,6 +1499,7 @@ impl StateEngine {
                 return None;
             }
         }
+        self.last_alert_ms.retain(|_, at| now_ms.saturating_sub(*at) < self.alert_cooldown_ms);
         self.last_alert_ms.insert(key, now_ms);
         let seq = self.next_alert_seq;
         self.next_alert_seq += 1;
@@ -1506,10 +1516,11 @@ impl StateEngine {
 
     fn rebuild_cached_views(&mut self) {
         self.sessions.clear();
-        self.sessions.reserve(self.session_order.len());
         for id in &self.session_order {
             if let Some(tracker) = self.trackers.get(id) {
-                self.sessions.push(tracker.view.clone());
+                if tracker.view.status != SessionStatus::Archived {
+                    self.sessions.push(tracker.view.clone());
+                }
             }
         }
     }

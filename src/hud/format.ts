@@ -124,23 +124,17 @@ export interface SessionPalette {
   secondaryBarClass: string;
   dotClass: string;
   badgeClass: string;
-  ringClass: string;
-  accentHex: string;
   statusLabel: string;
-  pulse: boolean;
 }
 
 export function getSessionPalette(session: SessionProgressView): SessionPalette {
   if (session.anomaly === "waiting_approval" || session.status === "waiting") {
     return {
-      barClass: "bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300",
+      barClass: "bg-gradient-to-r from-amber-500 to-yellow-400",
       secondaryBarClass: "bg-amber-400/55",
       dotClass: "bg-amber-400",
       badgeClass: "bg-amber-500/15 text-amber-200 ring-1 ring-amber-400/35",
-      ringClass: "ring-1 ring-amber-400/45 shadow-[0_12px_36px_-10px_rgba(245,158,11,0.38)]",
-      accentHex: "#f59e0b",
       statusLabel: "等待审批",
-      pulse: true,
     };
   }
 
@@ -150,10 +144,7 @@ export function getSessionPalette(session: SessionProgressView): SessionPalette 
       secondaryBarClass: "bg-rose-400/50",
       dotClass: "bg-rose-400",
       badgeClass: "bg-rose-500/15 text-rose-200 ring-1 ring-rose-400/35",
-      ringClass: "ring-1 ring-rose-400/40 shadow-[0_12px_36px_-10px_rgba(251,113,133,0.34)]",
-      accentHex: "#fb7185",
       statusLabel: "疑似卡住",
-      pulse: true,
     };
   }
 
@@ -163,61 +154,46 @@ export function getSessionPalette(session: SessionProgressView): SessionPalette 
       secondaryBarClass: "bg-orange-400/55",
       dotClass: "bg-orange-400",
       badgeClass: "bg-orange-500/15 text-orange-200 ring-1 ring-orange-400/35",
-      ringClass: "ring-1 ring-orange-400/40 shadow-[0_12px_36px_-10px_rgba(249,115,22,0.32)]",
-      accentHex: "#f97316",
       statusLabel: `重试 ×${Math.max(1, session.retry_round)}`,
-      pulse: false,
     };
   }
 
   if (session.status === "done" || session.stage_progress.stage_kind === "done") {
     return {
-      barClass: "bg-gradient-to-r from-sky-400 via-cyan-300 to-teal-200",
+      barClass: "bg-gradient-to-r from-blue-500 to-teal-400",
       secondaryBarClass: "bg-sky-300/70",
       dotClass: "bg-sky-300",
       badgeClass: "bg-sky-400/20 text-sky-100 ring-1 ring-sky-300/40",
-      ringClass: "ring-1 ring-sky-300/45 shadow-[0_12px_36px_-10px_rgba(56,189,248,0.38)]",
-      accentHex: "#7dd3fc",
       statusLabel: "已完成",
-      pulse: false,
     };
   }
 
   if (session.stage_progress.stage_kind === "verifying") {
     return {
-      barClass: "bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-300",
+      barClass: "bg-gradient-to-r from-emerald-600 to-teal-400",
       secondaryBarClass: "bg-emerald-400/50",
       dotClass: "bg-emerald-400",
       badgeClass: "bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-400/30",
-      ringClass: "ring-1 ring-white/12 shadow-[0_14px_38px_-10px_rgba(2,12,28,0.85)]",
-      accentHex: "#34d399",
       statusLabel: "测试验证",
-      pulse: false,
     };
   }
 
   if (session.stage_progress.stage_kind === "exploring") {
     return {
-      barClass: "bg-gradient-to-r from-cyan-500 via-sky-400 to-cyan-200",
+      barClass: "bg-gradient-to-r from-cyan-600 to-sky-400",
       secondaryBarClass: "bg-cyan-400/45",
       dotClass: "bg-cyan-400",
       badgeClass: "bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/30",
-      ringClass: "ring-1 ring-white/12 shadow-[0_14px_38px_-10px_rgba(2,12,28,0.85)]",
-      accentHex: "#22d3ee",
       statusLabel: "探索定位",
-      pulse: false,
     };
   }
 
   return {
-    barClass: "bg-gradient-to-r from-sky-500 via-cyan-400 to-sky-300",
+    barClass: "bg-gradient-to-r from-blue-600 to-blue-400",
     secondaryBarClass: "bg-sky-400/45",
     dotClass: "bg-sky-400",
     badgeClass: "bg-sky-500/15 text-sky-200 ring-1 ring-sky-400/30",
-    ringClass: "ring-1 ring-white/12 shadow-[0_14px_38px_-10px_rgba(2,12,28,0.85)]",
-    accentHex: "#38bdf8",
     statusLabel: "执行中",
-    pulse: false,
   };
 }
 

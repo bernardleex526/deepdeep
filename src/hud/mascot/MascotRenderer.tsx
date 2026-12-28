@@ -8,7 +8,7 @@
  */
 
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { isTauriRuntime } from "../../api/tauri";
 import type {
   MascotState,
@@ -40,14 +40,7 @@ export function resolveAssetSrc(rawSrc: string): string {
   ) {
     return rawSrc;
   }
-  if (isTauriRuntime()) {
-    try {
-      return convertFileSrc(rawSrc);
-    } catch {
-      return rawSrc;
-    }
-  }
-  return rawSrc;
+  return isTauriRuntime() ? convertFileSrc(rawSrc) : rawSrc;
 }
 
 function normalizeAssetType(
@@ -59,7 +52,7 @@ function normalizeAssetType(
   return rawType;
 }
 
-export function MascotRenderer({
+export const MascotRenderer = memo(function MascotRenderer({
   state,
   manifest,
   size,
@@ -131,6 +124,7 @@ export function MascotRenderer({
   const wrapperProps = {
     className: `relative inline-flex items-center justify-center select-none ${className}`,
     style: { width: effectiveSize, height: effectiveSize },
+    "data-skin": manifest?.id,
     "data-renderer-type": rendererLabel,
     "data-mascot-state": state,
     "data-hud-paused": effectivePaused ? "true" : "false",
@@ -217,6 +211,6 @@ export function MascotRenderer({
       />
     </div>
   );
-}
+});
 
 export default MascotRenderer;

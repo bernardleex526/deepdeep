@@ -50,10 +50,10 @@ export function TaskQueue({
     <section
       aria-label="并行任务队列"
       data-testid="hud-task-queue"
-      className="mt-2 w-[364px] overflow-hidden rounded-2xl border border-white/12 bg-[#071326]/94 shadow-[0_18px_44px_-12px_rgba(2,10,24,0.9)] backdrop-blur-xl"
+      className="hud-panel"
     >
       {/* Header Bar with Queue / Detail Tab Switcher */}
-      <header className="flex items-center justify-between border-b border-white/8 px-3 py-2">
+      <header className="flex items-center justify-between border-b border-abyss-800 px-3 py-2">
         <div className="flex items-center gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-md bg-sky-400/18 px-2 py-0.5 text-[11px] font-semibold text-sky-100">
             <Layers className="h-3 w-3" />
@@ -62,7 +62,7 @@ export function TaskQueue({
           <button
             type="button"
             onClick={onSwitchToDetail}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-slate-400 transition hover:bg-white/6 hover:text-slate-200"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-slate-400 transition hover:bg-abyss-950 hover:text-slate-200"
           >
             <ListChecks className="h-3 w-3" />
             预测拆解
@@ -73,7 +73,7 @@ export function TaskQueue({
           type="button"
           onClick={onClose}
           aria-label="收起任务队列"
-          className="rounded-md p-1 text-slate-400 transition hover:bg-white/8 hover:text-slate-200"
+          className="rounded-md p-1 text-slate-400 transition hover:bg-abyss-950 hover:text-slate-200"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -84,7 +84,7 @@ export function TaskQueue({
         <div
           role="status"
           data-testid="queue-focus-feedback"
-          className={`border-b border-white/8 px-3 py-1.5 text-[11px] ${
+          className={`border-b border-abyss-800 px-3 py-1.5 text-[11px] ${
             focusFeedback.needs_permission
               ? "bg-amber-500/12 text-amber-200"
               : focusFeedback.focused
@@ -102,7 +102,7 @@ export function TaskQueue({
       )}
 
       {/* Session List */}
-      <ul className="deepdeep-scroll max-h-72 divide-y divide-white/6 overflow-y-auto">
+      <ul className="deepdeep-scroll  divide-y divide-abyss-800 overflow-y-auto">
         {sessions.length === 0 ? (
           <li className="px-4 py-6 text-center text-xs text-slate-400">
             当前没有活跃的 Agent 任务
@@ -141,7 +141,7 @@ export function TaskQueue({
                 className={`relative px-3 py-2.5 transition ${
                   isSelected
                     ? "bg-sky-500/10"
-                    : "hover:bg-white/[0.04]"
+                    : "hover:bg-abyss-950"
                 }`}
               >
                 {/* Focus slot highlight rail */}
@@ -170,7 +170,7 @@ export function TaskQueue({
                         {formatHostBranchTag(session)}
                       </span>
                       {session.subagent_count > 0 && (
-                        <span className="shrink-0 rounded bg-white/8 px-1 py-0.5 text-[9px] text-slate-300">
+                        <span className="shrink-0 rounded bg-abyss-950 px-1 py-0.5 text-[9px] text-slate-300">
                           +{session.subagent_count} 子任务
                         </span>
                       )}
@@ -189,13 +189,13 @@ export function TaskQueue({
 
                     <div className="mt-1.5 flex items-center gap-2">
                       <div className="flex-1 space-y-0.5">
-                        <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                        <div className="h-1 w-full overflow-hidden rounded-full bg-abyss-800">
                           <div
                             className={`h-full rounded-full ${palette.barClass}`}
                             style={{ width: `${stagePct}%` }}
                           />
                         </div>
-                        <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/6">
+                        <div className="h-[2px] w-full overflow-hidden rounded-full bg-abyss-800">
                           <div
                             className={`h-full rounded-full ${palette.secondaryBarClass}`}
                             style={{ width: `${turnPct}%` }}
@@ -229,7 +229,7 @@ export function TaskQueue({
                       className={`rounded-md p-1 transition ${
                         session.is_pinned
                           ? "bg-sky-500/20 text-sky-300"
-                          : "text-slate-400 hover:bg-white/10 hover:text-slate-100"
+                          : "text-slate-400 hover:bg-abyss-950 hover:text-slate-100"
                       }`}
                     >
                       {session.is_pinned ? (

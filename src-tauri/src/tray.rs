@@ -22,7 +22,7 @@ pub fn setup_tray(app: &AppHandle, runtime: Arc<AppRuntime>) -> tauri::Result<()
     let toggle_hud = MenuItemBuilder::with_id(MENU_TOGGLE_HUD, "显示 / 隐藏悬浮 HUD").build(app)?;
     let toggle_dnd = MenuItemBuilder::with_id(MENU_TOGGLE_DND, "切换免打扰 (DND)").build(app)?;
     let open_dashboard =
-        MenuItemBuilder::with_id(MENU_OPEN_DASHBOARD, "打开历史分析与设置").build(app)?;
+        MenuItemBuilder::with_id(MENU_OPEN_DASHBOARD, "打开任务概览").build(app)?;
     let toggle_demo =
         MenuItemBuilder::with_id(MENU_TOGGLE_DEMO, "开启 / 关闭模拟演示模式").build(app)?;
     let sep = PredefinedMenuItem::separator(app)?;
@@ -49,7 +49,7 @@ pub fn setup_tray(app: &AppHandle, runtime: Arc<AppRuntime>) -> tauri::Result<()
                 rt_menu.toggle_dnd(app_handle);
             }
             MENU_OPEN_DASHBOARD => {
-                if let Err(err) = open_or_focus_dashboard(app_handle, None, None) {
+                if let Err(err) = open_or_focus_dashboard(app_handle, Some("overview"), None) {
                     warn!(error = %err, "failed to open dashboard from tray");
                 }
             }

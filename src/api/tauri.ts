@@ -214,12 +214,15 @@ function stageToMascot(
   }
 }
 
+const DEMO_ARCHIVE_BYTES = 18_420_000;
+const APPROVAL_CYCLE_MS = 36_000;
+
 class BrowserDemoEngine {
   private settings: AppSettings = createDefaultSettings();
   private hudMode: HudMode = "compact";
   private pinnedSessionId: string | null = null;
   private dismissedSessionIds = new Set<string>();
-  private approvedSessionIds = new Set<string>();
+  private approvedCycle: number | null = null;
   private skins: SkinManifest[] = [DEFAULT_WHALE_SKIN, CORAL_AURORA_DEMO_SKIN];
   private hooksInstalled: Record<HookTarget, boolean> = {
     claude_code: true,
@@ -230,28 +233,30 @@ class BrowserDemoEngine {
   private scenarioElapsedMs = 0;
   private lastTickWallMs = Date.now();
   private tickTimer: ReturnType<typeof setInterval> | null = null;
-  private emittedAlertKeys = new Set<string>();
+  private lastAlertKey: string | null = null;
   private alertSeq = 1;
-  private historyEntries: MockHistoryEntry[] = [];
+  private history: MockHistoryEntry[] | undefined;
 
   private listeners: EventListenerMap = {
     [TAURI_EVENTS.HUD_STATE_UPDATED]: new Set(),
     [TAURI_EVENTS.HUD_ALERT]: new Set(),
+    [TAURI_EVENTS.HUD_PREFERENCES]: new Set(),
     [TAURI_EVENTS.BACKFILL_PROGRESS]: new Set(),
     [TAURI_EVENTS.SKIN_CHANGED]: new Set(),
   };
 
-  constructor() {
-    this.historyEntries = buildMockHistoryEntries();
+  private get historyEntries() {
+    return this.history ??= buildMockHistoryEntries();
   }
 
   public reset(): void {
+    document.removeEventListener("visibilitychange", this.onVisibility);
     this.stopTimer();
     this.settings = createDefaultSettings();
     this.hudMode = "compact";
     this.pinnedSessionId = null;
     this.dismissedSessionIds.clear();
-    this.approvedSessionIds.clear();
+    this.approvedCycle = null;
     this.skins = [DEFAULT_WHALE_SKIN, CORAL_AURORA_DEMO_SKIN];
     this.hooksInstalled = {
       claude_code: true,
@@ -260,9 +265,9 @@ class BrowserDemoEngine {
     };
     this.scenarioElapsedMs = 0;
     this.lastTickWallMs = Date.now();
-    this.emittedAlertKeys.clear();
+    this.lastAlertKey = null;
     this.alertSeq = 1;
-    this.historyEntries = buildMockHistoryEntries();
+    this.history = undefined;
     for (const set of Object.values(this.listeners)) {
       set.clear();
     }
@@ -276,22 +281,24 @@ class BrowserDemoEngine {
       (payload: TauriEventPayloads[K]) => void
     >;
     bucket.add(handler);
-    this.ensureTimer();
+    if (this.liveListenerCount() > 0) {
+      document.addEventListener("visibilitychange", this.onVisibility);
+      this.ensureTimer();
+    }
 
     return () => {
       bucket.delete(handler);
-      if (this.totalListenerCount() === 0) {
+      if (this.liveListenerCount() === 0) {
+        document.removeEventListener("visibilitychange", this.onVisibility);
         this.stopTimer();
       }
     };
   }
 
-  private totalListenerCount(): number {
+  private liveListenerCount(): number {
     return (
       this.listeners[TAURI_EVENTS.HUD_STATE_UPDATED].size +
-      this.listeners[TAURI_EVENTS.HUD_ALERT].size +
-      this.listeners[TAURI_EVENTS.BACKFILL_PROGRESS].size +
-      this.listeners[TAURI_EVENTS.SKIN_CHANGED].size
+      this.listeners[TAURI_EVENTS.HUD_ALERT].size
     );
   }
 
@@ -305,22 +312,27 @@ class BrowserDemoEngine {
     for (const fn of bucket) {
       try {
         fn(payload);
-      } catch {
-        // Isolate subscriber exceptions so demo tick stays resilient
+      } catch (error) {
+        console.error("DeepDeep event listener failed", event, error);
       }
     }
   }
 
+  private onVisibility = () => {
+    if (document.hidden) this.stopTimer();
+    else this.ensureTimer();
+  };
+
   private ensureTimer(): void {
-    if (this.tickTimer !== null || !this.settings.demo_mode) return;
-    if (typeof setInterval === "undefined") return;
+    if (this.tickTimer !== null || !this.settings.demo_mode || document.hidden) return;
+    if (!this.liveListenerCount()) return;
     this.lastTickWallMs = Date.now();
     this.tickTimer = setInterval(() => {
       const now = Date.now();
       const delta = Math.max(50, Math.min(2000, now - this.lastTickWallMs));
       this.lastTickWallMs = now;
       this.tick(delta);
-    }, 400);
+    }, 1000);
   }
 
   private stopTimer(): void {
@@ -362,7 +374,7 @@ class BrowserDemoEngine {
 
     // Clicking to focus an approval-waiting session in demo mode resolves approval interactively
     if (target && target.anomaly === "waiting_approval") {
-      this.approvedSessionIds.add(sessionId);
+      this.approvedCycle = Math.floor(this.scenarioElapsedMs / APPROVAL_CYCLE_MS);
       this.emit(TAURI_EVENTS.HUD_STATE_UPDATED, this.buildSnapshot(false));
     }
 
@@ -398,13 +410,13 @@ class BrowserDemoEngine {
     this.scenarioElapsedMs = 0;
     this.lastTickWallMs = Date.now();
     this.dismissedSessionIds.clear();
-    this.approvedSessionIds.clear();
-    this.emittedAlertKeys.clear();
+    this.approvedCycle = null;
+    this.lastAlertKey = null;
     this.pinnedSessionId = null;
 
-    if (enabled && this.totalListenerCount() > 0) {
+    if (enabled) {
       this.ensureTimer();
-    } else if (!enabled) {
+    } else {
       this.stopTimer();
     }
 
@@ -441,20 +453,13 @@ class BrowserDemoEngine {
     if (patch.privacy) {
       this.settings.privacy = { ...this.settings.privacy, ...patch.privacy };
     }
-    if (patch.demo_mode !== undefined) {
-      this.settings.demo_mode = patch.demo_mode;
-      if (!patch.demo_mode) {
-        this.stopTimer();
-      } else if (this.totalListenerCount() > 0) {
-        this.ensureTimer();
-      }
+    if (patch.hud || patch.notifications) {
+      const { hud, notifications } = this.settings;
+      this.emit(TAURI_EVENTS.HUD_PREFERENCES, { hud, notifications });
     }
-    if (patch.demo_scenario !== undefined) {
-      this.settings.demo_scenario = patch.demo_scenario;
-      this.scenarioElapsedMs = 0;
-      this.dismissedSessionIds.clear();
-      this.approvedSessionIds.clear();
-      this.emittedAlertKeys.clear();
+    if (patch.demo_mode !== undefined || patch.demo_scenario !== undefined) {
+      this.setDemoMode(patch.demo_mode ?? this.settings.demo_mode, patch.demo_scenario);
+      return this.getSettings();
     }
 
     this.emit(TAURI_EVENTS.HUD_STATE_UPDATED, this.buildSnapshot(false));
@@ -725,7 +730,7 @@ class BrowserDemoEngine {
       available_repos: availableRepos,
       available_agents: availableAgents,
       available_models: availableModels,
-      db_size_bytes: 18_420_000,
+      db_size_bytes: DEMO_ARCHIVE_BYTES,
     };
   }
 
@@ -769,9 +774,8 @@ class BrowserDemoEngine {
   }
 
   public getSessionTrace(sessionId: string): SessionTrace {
-    const found =
-      this.historyEntries.find((e) => e.summary.session_id === sessionId) ??
-      this.historyEntries[0];
+    const found = this.historyEntries.find((e) => e.summary.session_id === sessionId);
+    if (!found) throw new Error("未找到该会话的历史记录");
     return structuredClone({
       session: found.summary,
       turns: found.turns,
@@ -794,7 +798,7 @@ class BrowserDemoEngine {
     return {
       ok: true,
       path: path || "deepdeep-archive-backup.sqlite",
-      bytes: 18_420_000,
+      bytes: DEMO_ARCHIVE_BYTES,
       message: "已导出本地归档数据库快照（演示模式）",
     };
   }
@@ -803,7 +807,7 @@ class BrowserDemoEngine {
     return {
       ok: true,
       path: path || "deepdeep-archive-backup.sqlite",
-      bytes: 18_420_000,
+      bytes: DEMO_ARCHIVE_BYTES,
       message: "已导入历史归档并重建 ETA 基线（演示模式）",
     };
   }
@@ -815,8 +819,8 @@ class BrowserDemoEngine {
     title: string,
     message: string,
   ): void {
-    if (this.emittedAlertKeys.has(key)) return;
-    this.emittedAlertKeys.add(key);
+    if (this.lastAlertKey === key || this.dismissedSessionIds.has(sessionId)) return;
+    this.lastAlertKey = key;
 
     const alert: HudAlert = {
       alert_id: `demo_alert_${this.alertSeq++}`,
@@ -863,21 +867,19 @@ class BrowserDemoEngine {
         is_pinned: s.session_id === this.pinnedSessionId,
       }))
       .sort((a, b) => {
+        if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
         if (b.priority_score !== a.priority_score) {
           return b.priority_score - a.priority_score;
         }
         return b.last_event_at_ms - a.last_event_at_ms;
       });
 
-    const pinnedTarget = this.pinnedSessionId
-      ? visibleSessions.find((s) => s.session_id === this.pinnedSessionId)
-      : undefined;
-    const focusSession = pinnedTarget ?? visibleSessions[0] ?? null;
+    const focusSession = visibleSessions[0];
 
     return {
       timestamp_ms: now,
       focus_session_id: focusSession ? focusSession.session_id : null,
-      pinned_session_id: pinnedTarget ? pinnedTarget.session_id : null,
+      pinned_session_id: focusSession?.is_pinned ? focusSession.session_id : null,
       mascot_state: focusSession ? focusSession.mascot_state : "idle_sleep",
       sessions: visibleSessions,
       active_count: visibleSessions.filter((s) => s.status !== "done").length,
@@ -1198,7 +1200,7 @@ class BrowserDemoEngine {
         repo_name: "deepdeep",
         cwd: "/Users/dev/worktrees/deepdeep-fix-eta",
         branch: "fix/eta-survival",
-        title: "修复长尾生存分布数值稳定性并补齐单测",
+        title: "修复长尾预测偏差并补充单元测试",
         status: aStatus,
         archetype: "bugfix",
         anomaly: null,
@@ -1294,7 +1296,7 @@ class BrowserDemoEngine {
         repo_name: "deepdeep",
         cwd: "/Users/dev/worktrees/deepdeep-feat-hud",
         branch: "feat/hud-capsule",
-        title: "实现悬浮胶囊双进度条与 Q 版鲸鱼娘 SVG 动画",
+        title: "实现悬浮窗双进度条与鲸鱼娘动画",
         status: "running",
         archetype: "feature",
         anomaly: null,
@@ -1308,7 +1310,7 @@ class BrowserDemoEngine {
         stage_progress: {
           mode: "explicit_step",
           stage_kind: "coding",
-          label: "2/4 编写 FocusCapsule 与展开队列",
+          label: "步骤 2/4 · 编写悬浮窗与任务队列",
           step_index: 2,
           total_steps: 4,
           elapsed_ms: bElapsed,
@@ -1388,7 +1390,7 @@ class BrowserDemoEngine {
         repo_name: "deepdeep",
         cwd: "/Users/dev/worktrees/deepdeep-skin-loader",
         branch: "feat/skin-loader",
-        title: "核对皮肤包 ZIP 路径安全校验与热加载协议",
+        title: "检查皮肤包路径与热加载逻辑",
         status: "running",
         archetype: "feature",
         anomaly: null,
@@ -1450,7 +1452,7 @@ class BrowserDemoEngine {
         repo_name: "deepdeep",
         cwd: "/Users/dev/worktrees/deepdeep-ci-matrix",
         branch: "chore/ci-release",
-        title: "设计 macOS/Windows/Linux 三端 Tauri 构建流水线",
+        title: "设计跨平台 Tauri 构建流水线",
         status: "running",
         archetype: "refactor",
         anomaly: null,
@@ -1511,11 +1513,11 @@ class BrowserDemoEngine {
     now: number,
     emitAlerts: boolean,
   ): SessionProgressView[] {
-    const cycleMs = 36_000;
+    const cycleMs = APPROVAL_CYCLE_MS;
     const t = elapsedMs % cycleMs;
     const cycleIdx = Math.floor(elapsedMs / cycleMs);
 
-    const manuallyApproved = this.approvedSessionIds.has("sess_appr_orca");
+    const manuallyApproved = this.approvedCycle === cycleIdx;
     const inApprovalWindow = t >= 3_200 && t < 20_000 && !manuallyApproved;
     const orcaDone = t >= 29_000;
 
@@ -1537,11 +1539,11 @@ class BrowserDemoEngine {
     const orcaAnomaly: AnomalyKind | null = inApprovalWindow
       ? "waiting_approval"
       : null;
-    const orcaRemP50 = orcaDone
-      ? 0
-      : inApprovalWindow
-        ? 42_000
-        : Math.max(4_000, 38_000 - Math.round((t - 18_000) * 2.5));
+    // Freeze work progress while approval is pending, regardless of wall time.
+    const workMs = inApprovalWindow ? 3_200 : Math.min(t, 29_000);
+    const stageMs = 19_000 + Math.round(workMs * 1.1);
+    const orcaRemP50 = orcaDone ? 0 : Math.max(2_000, 58_000 - workMs * 2);
+    const stagePct = orcaDone ? 100 : asymptoticProgress(stageMs, orcaRemP50, 98);
 
     const mainElapsed = 24_000 + Math.round(t * 1.8);
     const mainRemP50 = Math.max(15_000, 88_000 - Math.round(t * 1.6));
@@ -1682,12 +1684,8 @@ class BrowserDemoEngine {
               : "3/3 运行 SQLite 迁移测试",
           step_index: 3,
           total_steps: 3,
-          elapsed_ms: 19_000 + Math.round(t * 1.1),
-          progress_pct: orcaDone
-            ? 100
-            : inApprovalWindow
-              ? 64
-              : asymptoticProgress(30_000, orcaRemP50, 98),
+          elapsed_ms: stageMs,
+          progress_pct: stagePct,
           eta_p50_ms: orcaRemP50,
           eta_p80_ms: Math.round(orcaRemP50 * 1.35),
           eta_low_ms: Math.round(orcaRemP50 * 0.75),
@@ -1700,12 +1698,8 @@ class BrowserDemoEngine {
         turn_progress: {
           completed_units: orcaDone ? 3 : 2,
           estimated_total_units: 3,
-          elapsed_ms: 64_000 + Math.round(t * 1.1),
-          progress_pct: orcaDone
-            ? 100
-            : inApprovalWindow
-              ? 72
-              : asymptoticProgress(80_000, orcaRemP50, 98),
+          elapsed_ms: 64_000 + stageMs,
+          progress_pct: (200 + stagePct) / 3,
           eta_p50_ms: orcaRemP50,
           eta_p80_ms: Math.round(orcaRemP50 * 1.35),
           eta_low_ms: Math.round(orcaRemP50 * 0.75),
@@ -1731,7 +1725,7 @@ class BrowserDemoEngine {
             id: "ap_o_3",
             label: "运行迁移与快照回填测试",
             status: orcaDone ? "completed" : "in_progress",
-            elapsed_ms: 19_000 + Math.round(t * 1.1),
+            elapsed_ms: stageMs,
             estimated_ms: 38_000,
             is_added_dynamically: false,
           },
@@ -1743,11 +1737,11 @@ class BrowserDemoEngine {
           ? "需要你批准执行 `cargo test --test migration_wal`，已抢占主焦点槽位（点击可模拟确认）"
           : orcaDone
             ? "审批通过并顺利跑完迁移测试！"
-            : "已收到确认，继续执行 SQLite 迁移回归测试",
+            : "正在执行 SQLite 迁移回归测试",
         llm_diagnostic: null,
         similar_sessions: [],
-        started_at_ms: now - (64_000 + Math.round(t * 1.1)),
-        last_event_at_ms: now - 200,
+        started_at_ms: now - (64_000 + stageMs),
+        last_event_at_ms: now - 500,
         subagent_count: 0,
       },
     ];
@@ -2467,16 +2461,19 @@ function buildMockHistoryEntries(): MockHistoryEntry[] {
   });
 }
 
-const demoEngine = new BrowserDemoEngine();
+let browserEngine: BrowserDemoEngine | undefined;
+function demoEngine() {
+  return browserEngine ??= new BrowserDemoEngine();
+}
 
 /** Advances the browser standalone demo clock deterministically (useful in tests & previews). */
 export function tickBrowserDemo(deltaMs = 1000): HudSnapshot {
-  return demoEngine.tick(deltaMs);
+  return demoEngine().tick(deltaMs);
 }
 
 /** Resets the browser standalone demo engine to clean defaults (useful in unit tests). */
 export function resetBrowserDemoEngine(): void {
-  demoEngine.reset();
+  demoEngine().reset();
 }
 
 // ============================================================================
@@ -2485,14 +2482,14 @@ export function resetBrowserDemoEngine(): void {
 
 export async function getHudSnapshot(): Promise<HudSnapshot> {
   if (!isTauriRuntime()) {
-    return demoEngine.getSnapshot();
+    return demoEngine().getSnapshot();
   }
   return invoke<HudSnapshot>("get_hud_snapshot");
 }
 
 export async function pinSession(sessionId: string | null): Promise<void> {
   if (!isTauriRuntime()) {
-    demoEngine.pinSession(sessionId);
+    demoEngine().pinSession(sessionId);
     return;
   }
   await invoke<void>("pin_session", { sessionId });
@@ -2500,7 +2497,7 @@ export async function pinSession(sessionId: string | null): Promise<void> {
 
 export async function dismissSession(sessionId: string): Promise<void> {
   if (!isTauriRuntime()) {
-    demoEngine.dismissSession(sessionId);
+    demoEngine().dismissSession(sessionId);
     return;
   }
   await invoke<void>("dismiss_session", { sessionId });
@@ -2510,24 +2507,29 @@ export async function focusSessionWindow(
   sessionId: string,
 ): Promise<FocusResult> {
   if (!isTauriRuntime()) {
-    return demoEngine.focusSessionWindow(sessionId);
+    return demoEngine().focusSessionWindow(sessionId);
   }
   return invoke<FocusResult>("focus_session_window", { sessionId });
 }
 
 export async function setHudMode(mode: HudMode): Promise<void> {
   if (!isTauriRuntime()) {
-    demoEngine.setHudMode(mode);
+    demoEngine().setHudMode(mode);
     return;
   }
   await invoke<void>("set_hud_mode", { mode });
+}
+
+export async function getArchiveSize(): Promise<number> {
+  if (!isTauriRuntime()) return DEMO_ARCHIVE_BYTES;
+  return invoke<number>("get_archive_size");
 }
 
 export async function getAnalytics(
   filter: AnalyticsFilter = {},
 ): Promise<AnalyticsReport> {
   if (!isTauriRuntime()) {
-    return demoEngine.getAnalytics(filter);
+    return demoEngine().getAnalytics(filter);
   }
   return invoke<AnalyticsReport>("get_analytics", { filter });
 }
@@ -2536,7 +2538,7 @@ export async function listHistorySessions(
   query: HistoryQuery = {},
 ): Promise<PagedSessions> {
   if (!isTauriRuntime()) {
-    return demoEngine.listHistorySessions(query);
+    return demoEngine().listHistorySessions(query);
   }
   return invoke<PagedSessions>("list_history_sessions", { query });
 }
@@ -2545,14 +2547,14 @@ export async function getSessionTrace(
   sessionId: string,
 ): Promise<SessionTrace> {
   if (!isTauriRuntime()) {
-    return demoEngine.getSessionTrace(sessionId);
+    return demoEngine().getSessionTrace(sessionId);
   }
   return invoke<SessionTrace>("get_session_trace", { sessionId });
 }
 
 export async function retrainBaseline(): Promise<RetrainSummary> {
   if (!isTauriRuntime()) {
-    return demoEngine.retrainBaseline();
+    return demoEngine().retrainBaseline();
   }
   return invoke<RetrainSummary>("retrain_baseline");
 }
@@ -2561,7 +2563,7 @@ export async function installHooks(
   target: HookTarget,
 ): Promise<HookInstallResult> {
   if (!isTauriRuntime()) {
-    return demoEngine.installHooks(target);
+    return demoEngine().installHooks(target);
   }
   return invoke<HookInstallResult>("install_hooks", { target });
 }
@@ -2570,62 +2572,58 @@ export async function uninstallHooks(
   target: HookTarget,
 ): Promise<HookInstallResult> {
   if (!isTauriRuntime()) {
-    return demoEngine.uninstallHooks(target);
+    return demoEngine().uninstallHooks(target);
   }
   return invoke<HookInstallResult>("uninstall_hooks", { target });
 }
 
 export async function listSkins(): Promise<SkinManifest[]> {
   if (!isTauriRuntime()) {
-    return demoEngine.listSkins();
+    return demoEngine().listSkins();
   }
   return invoke<SkinManifest[]>("list_skins");
 }
 
 export async function importSkinPack(path: string): Promise<SkinManifest> {
   if (!isTauriRuntime()) {
-    return demoEngine.importSkinPack(path);
+    return demoEngine().importSkinPack(path);
   }
   return invoke<SkinManifest>("import_skin_pack", { path });
 }
 
 export async function setActiveSkin(skinId: string): Promise<SkinManifest> {
   if (!isTauriRuntime()) {
-    return demoEngine.setActiveSkin(skinId);
+    return demoEngine().setActiveSkin(skinId);
   }
   return invoke<SkinManifest>("set_active_skin", { skinId });
 }
 
 export async function getSettings(): Promise<AppSettings> {
   if (!isTauriRuntime()) {
-    return demoEngine.getSettings();
+    return demoEngine().getSettings();
   }
-  try {
-    return await invoke<AppSettings>("get_settings");
-  } catch {
-    return invoke<AppSettings>("update_settings", { patch: {} });
-  }
+  return invoke<AppSettings>("get_settings");
 }
 
 export async function updateSettings(
   patch: SettingsPatch,
 ): Promise<AppSettings> {
   if (!isTauriRuntime()) {
-    return demoEngine.updateSettings(patch);
+    return demoEngine().updateSettings(patch);
   }
   return invoke<AppSettings>("update_settings", { patch });
 }
 
 export async function exportArchive(path: string): Promise<ArchiveOpResult> {
   if (!isTauriRuntime()) {
-    return demoEngine.exportArchive(path);
+    return demoEngine().exportArchive(path);
   }
   return invoke<ArchiveOpResult>("export_archive", { path });
 }
 
 export async function importArchive(path: string): Promise<ArchiveOpResult> {
   if (!isTauriRuntime()) {
-    return demoEngine.importArchive(path);
+    return demoEngine().importArchive(path);
   }
   return invoke<ArchiveOpResult>("import_archive", { path });
 }
@@ -2635,7 +2633,7 @@ export async function setDemoMode(
   scenario?: DemoScenario,
 ): Promise<void> {
   if (!isTauriRuntime()) {
-    demoEngine.setDemoMode(enabled, scenario);
+    demoEngine().setDemoMode(enabled, scenario);
     return;
   }
   await invoke<void>("set_demo_mode", { enabled, scenario });
@@ -2667,7 +2665,7 @@ export async function subscribeEvent<K extends TauriEventName>(
   handler: (payload: TauriEventPayloads[K]) => void,
 ): Promise<UnlistenFn> {
   if (!isTauriRuntime()) {
-    return demoEngine.subscribe(event, handler);
+    return demoEngine().subscribe(event, handler);
   }
   return listen<TauriEventPayloads[K]>(event, (ev) => {
     handler(ev.payload);
